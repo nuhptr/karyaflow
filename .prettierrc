@@ -1,8 +1,8 @@
 {
-  "semi": false,
-  "singleQuote": true,
-  "trailingComma": "es5",
-  "tabWidth": 2,
-  "printWidth": 100,
-  "endOfLine": "lf"
+   "semi": false,
+   "singleQuote": true,
+   "trailingComma": "es5",
+   "tabWidth": 3,
+   "printWidth": 100,
+   "endOfLine": "lf"
 }

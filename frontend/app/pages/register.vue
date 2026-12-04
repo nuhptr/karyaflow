@@ -15,18 +15,19 @@ onMounted(() => {
   if (authStore.isAuthenticated) navigateTo('/')
 })
 
+/** Validates registration inputs, creates the account, and navigates to the dashboard. */
 async function handleSubmit(): Promise<void> {
   validationError.value = ''
   if (password.value.length < 8) {
     validationError.value = 'Password must be at least 8 characters.'
     return
   }
-  const ok = await authStore.register({
+  const registered = await authStore.register({
     name: name.value.trim(),
     email: email.value.trim(),
     password: password.value,
   })
-  if (ok) await navigateTo('/')
+  if (registered) await navigateTo('/')
 }
 </script>
 

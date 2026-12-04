@@ -31,6 +31,7 @@ const emit = defineEmits<{
 
 const inputId = useId()
 
+/** Propagates raw input changes back to the parent v-model binding. */
 function onInput(event: Event): void {
   const target = event.target as HTMLInputElement
   emit('update:modelValue', target.value)

@@ -5,21 +5,35 @@ import (
 
 	"github.com/nuhptr/karyaflow/backend/internal/models"
 	"github.com/nuhptr/karyaflow/backend/internal/repositories"
+	"github.com/nuhptr/karyaflow/backend/internal/services/security"
 )
 
-// AuthService coordinates user registration, authentication, and session lifecycle.
+/**
+ * AuthService coordinates user registration, credential verification,
+ * profile retrieval, and JWT revocation.
+ */
 type AuthService struct {
 	users  repositories.UserRepository
-	hasher PasswordHasher
-	tokens TokenService
+	hasher security.PasswordHasher
+	tokens security.TokenService
 }
 
-// NewAuthService wires an AuthService with its injected dependencies.
-func NewAuthService(u repositories.UserRepository, h PasswordHasher, t TokenService) *AuthService {
-	return &AuthService{users: u, hasher: h, tokens: t}
+/**
+ * NewAuthService constructs an AuthService with injected repository and crypto services.
+ */
+func NewAuthService(
+	users repositories.UserRepository,
+	hasher security.PasswordHasher,
+	tokens security.TokenService,
+) *AuthService {
+	return &AuthService{users: users, hasher: hasher, tokens: tokens}
 }
 
-func (s *AuthService) Register(req models.RegisterRequest) (models.AuthResponse, error) {
+/**
+ * Register validates user input, hashes the password, creates the account,
+ * and returns a newly minted JWT.
+ */
+func (svc *AuthService) Register(req models.RegisterRequest) (models.AuthResponse, error) {
 	name, err := ValidateRequired(req.Name, "name", 100)
 	if err != nil {
 		return models.AuthResponse{}, err
@@ -31,11 +45,11 @@ func (s *AuthService) Register(req models.RegisterRequest) (models.AuthResponse,
 	if err := ValidatePassword(req.Password); err != nil {
 		return models.AuthResponse{}, err
 	}
-	hash, err := s.hasher.Hash(req.Password)
+	hash, err := svc.hasher.Hash(req.Password)
 	if err != nil {
 		return models.AuthResponse{}, err
 	}
-	user, err := s.users.CreateUser(models.User{
+	user, err := svc.users.CreateUser(models.User{
 		Name: name, Email: email, PasswordHash: hash,
 	})
 	if err != nil {
@@ -44,14 +58,17 @@ func (s *AuthService) Register(req models.RegisterRequest) (models.AuthResponse,
 		}
 		return models.AuthResponse{}, err
 	}
-	token, err := s.tokens.Generate(user.ID)
+	token, err := svc.tokens.Generate(user.ID)
 	if err != nil {
 		return models.AuthResponse{}, err
 	}
 	return models.AuthResponse{Token: token, User: user}, nil
 }
 
-func (s *AuthService) Login(req models.LoginRequest) (models.AuthResponse, error) {
+/**
+ * Login verifies email and password credentials and returns a Bearer JWT.
+ */
+func (svc *AuthService) Login(req models.LoginRequest) (models.AuthResponse, error) {
 	email, err := ValidateEmail(req.Email)
 	if err != nil {
 		return models.AuthResponse{}, ErrUnauthorized
@@ -59,25 +76,31 @@ func (s *AuthService) Login(req models.LoginRequest) (models.AuthResponse, error
 	if req.Password == "" {
 		return models.AuthResponse{}, ErrUnauthorized
 	}
-	user, err := s.users.FindUserByEmail(email)
-	if err != nil || !s.hasher.Verify(req.Password, user.PasswordHash) {
+	user, err := svc.users.FindUserByEmail(email)
+	if err != nil || !svc.hasher.Verify(req.Password, user.PasswordHash) {
 		return models.AuthResponse{}, ErrUnauthorized
 	}
-	token, err := s.tokens.Generate(user.ID)
+	token, err := svc.tokens.Generate(user.ID)
 	if err != nil {
 		return models.AuthResponse{}, err
 	}
 	return models.AuthResponse{Token: token, User: user}, nil
 }
 
-func (s *AuthService) Logout(token string) {
+/**
+ * Logout revokes the caller's active JWT so subsequent requests are rejected.
+ */
+func (svc *AuthService) Logout(token string) {
 	if token != "" {
-		s.tokens.Revoke(token)
+		svc.tokens.Revoke(token)
 	}
 }
 
-func (s *AuthService) Me(userID int64) (models.User, error) {
-	user, err := s.users.FindUserByID(userID)
+/**
+ * Me loads the authenticated user's profile by userID.
+ */
+func (svc *AuthService) Me(userID int64) (models.User, error) {
+	user, err := svc.users.FindUserByID(userID)
 	if err != nil {
 		if errors.Is(err, repositories.ErrNotFound) {
 			return models.User{}, ErrNotFound

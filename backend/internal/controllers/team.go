@@ -3,93 +3,110 @@ package controllers
 import (
 	"net/http"
 
+	"github.com/gin-gonic/gin"
 	"github.com/nuhptr/karyaflow/backend/internal/models"
 	"github.com/nuhptr/karyaflow/backend/internal/services"
 	"github.com/nuhptr/karyaflow/backend/internal/views"
 )
 
-// TeamController handles HTTP requests for teams.
+/**
+ * TeamController handles HTTP CRUD requests for teams under owned companies.
+ */
 type TeamController struct {
 	service *services.TeamService
 }
 
-// NewTeamController creates a TeamController.
-func NewTeamController(s *services.TeamService) *TeamController {
-	return &TeamController{service: s}
+/**
+ * NewTeamController constructs a TeamController backed by TeamService.
+ */
+func NewTeamController(service *services.TeamService) *TeamController {
+	return &TeamController{service: service}
 }
 
-func (c *TeamController) List(w http.ResponseWriter, r *http.Request) {
-	userID, ok := requireUserID(w, r)
-	if !ok {
-		return
-	}
-	companyID, valid := parseQueryID(r, "company_id")
+/**
+ * List handles GET /api/v1/teams?company_id=... to list teams in a company.
+ */
+func (ctrl *TeamController) List(ginCtx *gin.Context) {
+	userID, valid := requireUserID(ginCtx)
 	if !valid {
-		views.Error(w, http.StatusBadRequest, "valid company_id query param is required")
 		return
 	}
-	items, err := c.service.List(userID, companyID)
+	companyID, validComp := parseQueryID(ginCtx, "company_id")
+	if !validComp {
+		views.Error(ginCtx, http.StatusBadRequest, "valid company_id query param is required")
+		return
+	}
+	teams, err := ctrl.service.List(userID, companyID)
 	if err != nil {
-		handleServiceError(w, err)
+		handleServiceError(ginCtx, err)
 		return
 	}
-	views.OK(w, items)
+	views.OK(ginCtx, teams)
 }
 
-func (c *TeamController) Create(w http.ResponseWriter, r *http.Request) {
-	userID, ok := requireUserID(w, r)
-	if !ok {
+/**
+ * Create handles POST /api/v1/teams to create a team in an owned company.
+ */
+func (ctrl *TeamController) Create(ginCtx *gin.Context) {
+	userID, valid := requireUserID(ginCtx)
+	if !valid {
 		return
 	}
 	var req models.TeamRequest
-	if err := decodeJSON(r, &req); err != nil {
-		views.Error(w, http.StatusBadRequest, err.Error())
+	if err := decodeJSON(ginCtx, &req); err != nil {
+		views.Error(ginCtx, http.StatusBadRequest, err.Error())
 		return
 	}
-	item, err := c.service.Create(userID, req)
+	team, err := ctrl.service.Create(userID, req)
 	if err != nil {
-		handleServiceError(w, err)
+		handleServiceError(ginCtx, err)
 		return
 	}
-	views.Created(w, item)
+	views.Created(ginCtx, team)
 }
 
-func (c *TeamController) Update(w http.ResponseWriter, r *http.Request) {
-	userID, ok := requireUserID(w, r)
-	if !ok {
+/**
+ * Update handles PUT /api/v1/teams/:id to update an owned team.
+ */
+func (ctrl *TeamController) Update(ginCtx *gin.Context) {
+	userID, valid := requireUserID(ginCtx)
+	if !valid {
 		return
 	}
-	id, valid := parsePathID(r, "id")
-	if !valid {
-		views.Error(w, http.StatusBadRequest, "invalid team id")
+	teamID, validID := parsePathID(ginCtx, "id")
+	if !validID {
+		views.Error(ginCtx, http.StatusBadRequest, "invalid team id")
 		return
 	}
 	var req models.TeamRequest
-	if err := decodeJSON(r, &req); err != nil {
-		views.Error(w, http.StatusBadRequest, err.Error())
+	if err := decodeJSON(ginCtx, &req); err != nil {
+		views.Error(ginCtx, http.StatusBadRequest, err.Error())
 		return
 	}
-	item, err := c.service.Update(userID, id, req)
+	team, err := ctrl.service.Update(userID, teamID, req)
 	if err != nil {
-		handleServiceError(w, err)
+		handleServiceError(ginCtx, err)
 		return
 	}
-	views.OK(w, item)
+	views.OK(ginCtx, team)
 }
 
-func (c *TeamController) Delete(w http.ResponseWriter, r *http.Request) {
-	userID, ok := requireUserID(w, r)
-	if !ok {
-		return
-	}
-	id, valid := parsePathID(r, "id")
+/**
+ * Delete handles DELETE /api/v1/teams/:id to remove an owned team.
+ */
+func (ctrl *TeamController) Delete(ginCtx *gin.Context) {
+	userID, valid := requireUserID(ginCtx)
 	if !valid {
-		views.Error(w, http.StatusBadRequest, "invalid team id")
 		return
 	}
-	if err := c.service.Delete(userID, id); err != nil {
-		handleServiceError(w, err)
+	teamID, validID := parsePathID(ginCtx, "id")
+	if !validID {
+		views.Error(ginCtx, http.StatusBadRequest, "invalid team id")
 		return
 	}
-	views.Message(w, http.StatusOK, "team deleted")
+	if err := ctrl.service.Delete(userID, teamID); err != nil {
+		handleServiceError(ginCtx, err)
+		return
+	}
+	views.Message(ginCtx, http.StatusOK, "team deleted")
 }

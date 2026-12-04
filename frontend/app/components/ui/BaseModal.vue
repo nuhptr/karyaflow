@@ -16,12 +16,12 @@ const dialogRef = ref<HTMLDialogElement | null>(null)
 watch(
   () => props.open,
   (isOpen) => {
-    const el = dialogRef.value
-    if (!el) return
-    if (isOpen && !el.open) {
-      el.showModal()
-    } else if (!isOpen && el.open) {
-      el.close()
+    const dialogElement = dialogRef.value
+    if (!dialogElement) return
+    if (isOpen && !dialogElement.open) {
+      dialogElement.showModal()
+    } else if (!isOpen && dialogElement.open) {
+      dialogElement.close()
     }
   }
 )
@@ -32,6 +32,7 @@ onMounted(() => {
   }
 })
 
+/** Closes the modal when the user clicks directly on the native dialog backdrop. */
 function handleBackdropClick(event: MouseEvent): void {
   if (event.target === dialogRef.value) {
     emit('close')

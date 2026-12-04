@@ -1,8 +1,8 @@
 /**
  * Standard API success envelope returned by the KaryaFlow backend.
  */
-export interface ApiResponse<T> {
-  readonly data: T
+export interface ApiResponse<TData> {
+  readonly data: TData
   readonly message?: string
 }
 
@@ -19,7 +19,7 @@ export interface ApiErrorResponse {
 export type QueryParams = Readonly<Record<string, string | number | boolean | undefined>>
 
 /**
- * Extracts a safe, user-readable error message from an unknown thrown value.
+ * Normalizes thrown API or runtime errors into a user-readable message for ViewModel alert banners.
  */
 export function extractApiError(err: unknown, fallback = 'An unexpected error occurred'): string {
   if (typeof err === 'object' && err !== null) {

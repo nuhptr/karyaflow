@@ -6,78 +6,96 @@ import (
 	"sync"
 	"time"
 
+	"github.com/gin-gonic/gin"
 	"github.com/nuhptr/karyaflow/backend/internal/views"
 )
 
-type bucket struct {
+type tokenBucket struct {
 	tokens   float64
 	lastSeen time.Time
 }
 
-// RateLimiter implements a per-IP token bucket HTTP middleware.
+/**
+ * RateLimiter implements a per-IP token bucket middleware to protect API
+ * endpoints from brute-force and volumetric abuse.
+ */
 type RateLimiter struct {
 	mu      sync.Mutex
-	buckets map[string]*bucket
+	buckets map[string]*tokenBucket
 	rate    float64
 	burst   float64
 }
 
-// NewRateLimiter creates a RateLimiter allowing rate requests/sec with burst capacity.
+/**
+ * NewRateLimiter constructs a RateLimiter allowing rate requests per second
+ * with the given burst capacity per client IP address.
+ */
 func NewRateLimiter(rate, burst float64) *RateLimiter {
 	return &RateLimiter{
-		buckets: make(map[string]*bucket),
+		buckets: make(map[string]*tokenBucket),
 		rate:    rate,
 		burst:   burst,
 	}
 }
 
-func (rl *RateLimiter) Middleware(next http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if !rl.allow(clientIP(r)) {
-			views.Error(w, http.StatusTooManyRequests, "rate limit exceeded")
+/**
+ * Middleware returns a Gin handler that rejects requests with HTTP 429 when
+ * the caller's token bucket is exhausted.
+ */
+func (limiter *RateLimiter) Middleware() gin.HandlerFunc {
+	return func(ginCtx *gin.Context) {
+		if !limiter.allow(clientIP(ginCtx.Request)) {
+			views.Error(ginCtx, http.StatusTooManyRequests, "rate limit exceeded")
+			ginCtx.Abort()
 			return
 		}
-		next.ServeHTTP(w, r)
-	})
+		ginCtx.Next()
+	}
 }
 
-func (rl *RateLimiter) allow(ip string) bool {
-	rl.mu.Lock()
-	defer rl.mu.Unlock()
+/**
+ * allow checks and updates the token bucket for clientAddr in a thread-safe manner.
+ */
+func (limiter *RateLimiter) allow(clientAddr string) bool {
+	limiter.mu.Lock()
+	defer limiter.mu.Unlock()
 
 	now := time.Now()
-	if len(rl.buckets) > 10000 {
-		for k, b := range rl.buckets {
-			if now.Sub(b.lastSeen) > 5*time.Minute {
-				delete(rl.buckets, k)
+	if len(limiter.buckets) > 10000 {
+		for addr, bucket := range limiter.buckets {
+			if now.Sub(bucket.lastSeen) > 5*time.Minute {
+				delete(limiter.buckets, addr)
 			}
 		}
 	}
 
-	b, ok := rl.buckets[ip]
-	if !ok {
-		rl.buckets[ip] = &bucket{tokens: rl.burst - 1, lastSeen: now}
+	bucket, exists := limiter.buckets[clientAddr]
+	if !exists {
+		limiter.buckets[clientAddr] = &tokenBucket{tokens: limiter.burst - 1, lastSeen: now}
 		return true
 	}
 
-	elapsed := now.Sub(b.lastSeen).Seconds()
-	b.tokens += elapsed * rl.rate
-	if b.tokens > rl.burst {
-		b.tokens = rl.burst
+	elapsed := now.Sub(bucket.lastSeen).Seconds()
+	bucket.tokens += elapsed * limiter.rate
+	if bucket.tokens > limiter.burst {
+		bucket.tokens = limiter.burst
 	}
-	b.lastSeen = now
+	bucket.lastSeen = now
 
-	if b.tokens < 1 {
+	if bucket.tokens < 1 {
 		return false
 	}
-	b.tokens--
+	bucket.tokens--
 	return true
 }
 
-func clientIP(r *http.Request) string {
-	host, _, err := net.SplitHostPort(r.RemoteAddr)
+/**
+ * clientIP extracts the remote host IP from the incoming HTTP request.
+ */
+func clientIP(req *http.Request) string {
+	host, _, err := net.SplitHostPort(req.RemoteAddr)
 	if err != nil {
-		return r.RemoteAddr
+		return req.RemoteAddr
 	}
 	return host
 }

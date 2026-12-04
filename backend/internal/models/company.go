@@ -2,17 +2,21 @@ package models
 
 import "time"
 
-// Company represents an organization owned by a user.
+/**
+ * Company represents an organization owned by an authenticated HRIS user.
+ */
 type Company struct {
-	ID        int64     `json:"id"`
-	OwnerID   int64     `json:"owner_id"`
-	Name      string    `json:"name"`
-	Logo      string    `json:"logo"`
-	CreatedAt time.Time `json:"created_at"`
-	UpdatedAt time.Time `json:"updated_at"`
+	ID        int64     `json:"id" bson:"_id"`
+	OwnerID   int64     `json:"owner_id" bson:"owner_id"`
+	Name      string    `json:"name" bson:"name"`
+	Logo      string    `json:"logo" bson:"logo"`
+	CreatedAt time.Time `json:"created_at" bson:"created_at"`
+	UpdatedAt time.Time `json:"updated_at" bson:"updated_at"`
 }
 
-// CompanyRequest holds create/update payload for a company.
+/**
+ * CompanyRequest holds create and update input payloads for company endpoints.
+ */
 type CompanyRequest struct {
 	Name string `json:"name"`
 	Logo string `json:"logo"`

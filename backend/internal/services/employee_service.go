@@ -8,7 +8,7 @@ import (
 	"github.com/nuhptr/karyaflow/backend/internal/repositories"
 )
 
-// EmployeeService handles employee CRUD with company, team, and role checks.
+/** EmployeeService handles employee CRUD and search with company, team, and role checks. */
 type EmployeeService struct {
 	employees repositories.EmployeeRepository
 	teams     repositories.TeamRepository
@@ -16,86 +16,96 @@ type EmployeeService struct {
 	companies *CompanyService
 }
 
-// NewEmployeeService creates an EmployeeService.
+/** NewEmployeeService constructs an EmployeeService with its injected repositories. */
 func NewEmployeeService(
-	e repositories.EmployeeRepository,
-	t repositories.TeamRepository,
-	r repositories.RoleRepository,
-	c *CompanyService,
+	employees repositories.EmployeeRepository,
+	teams repositories.TeamRepository,
+	roles repositories.RoleRepository,
+	companies *CompanyService,
 ) *EmployeeService {
-	return &EmployeeService{employees: e, teams: t, roles: r, companies: c}
+	return &EmployeeService{
+		employees: employees, teams: teams, roles: roles, companies: companies,
+	}
 }
 
-func (s *EmployeeService) List(ownerID, companyID, teamID, roleID int64, search string) ([]models.Employee, error) {
+/** List returns employees in companyID filtered by optional team, role, and search query. */
+func (svc *EmployeeService) List(
+	ownerID, companyID, teamID, roleID int64,
+	search string,
+) ([]models.Employee, error) {
 	if err := ValidatePositiveID(companyID, "company_id"); err != nil {
 		return nil, err
 	}
-	if err := s.companies.VerifyOwnership(ownerID, companyID); err != nil {
+	if err := svc.companies.VerifyOwnership(ownerID, companyID); err != nil {
 		return nil, err
 	}
-	all := s.employees.ListEmployeesByCompany(companyID)
-	q := strings.ToLower(strings.TrimSpace(search))
-	out := make([]models.Employee, 0, len(all))
-	for _, e := range all {
-		if teamID > 0 && e.TeamID != teamID {
+	all := svc.employees.ListEmployeesByCompany(companyID)
+	query := strings.ToLower(strings.TrimSpace(search))
+	filtered := make([]models.Employee, 0, len(all))
+	for _, emp := range all {
+		if teamID > 0 && emp.TeamID != teamID {
 			continue
 		}
-		if roleID > 0 && e.RoleID != roleID {
+		if roleID > 0 && emp.RoleID != roleID {
 			continue
 		}
-		if q != "" && !strings.Contains(strings.ToLower(e.Name), q) &&
-			!strings.Contains(strings.ToLower(e.Email), q) {
+		if query != "" && !strings.Contains(strings.ToLower(emp.Name), query) &&
+			!strings.Contains(strings.ToLower(emp.Email), query) {
 			continue
 		}
-		out = append(out, e)
+		filtered = append(filtered, emp)
 	}
-	return out, nil
+	return filtered, nil
 }
 
-func (s *EmployeeService) Create(ownerID int64, req models.EmployeeRequest) (models.Employee, error) {
+/** Create validates input and persists a new employee under an owned company. */
+func (svc *EmployeeService) Create(ownerID int64, req models.EmployeeRequest) (models.Employee, error) {
 	if err := ValidatePositiveID(req.CompanyID, "company_id"); err != nil {
 		return models.Employee{}, err
 	}
-	if err := s.companies.VerifyOwnership(ownerID, req.CompanyID); err != nil {
+	if err := svc.companies.VerifyOwnership(ownerID, req.CompanyID); err != nil {
 		return models.Employee{}, err
 	}
-	emp, err := s.validateAndBuild(req.CompanyID, req)
+	employee, err := svc.validateAndBuild(req.CompanyID, req)
 	if err != nil {
 		return models.Employee{}, err
 	}
-	return s.employees.CreateEmployee(emp)
+	return svc.employees.CreateEmployee(employee)
 }
 
-func (s *EmployeeService) Update(ownerID, id int64, req models.EmployeeRequest) (models.Employee, error) {
-	existing, err := s.findOwned(ownerID, id)
+/** Update verifies employee ownership, validates input, and persists updates. */
+func (svc *EmployeeService) Update(ownerID, empID int64, req models.EmployeeRequest) (models.Employee, error) {
+	existing, err := svc.findOwned(ownerID, empID)
 	if err != nil {
 		return models.Employee{}, err
 	}
-	emp, err := s.validateAndBuild(existing.CompanyID, req)
+	employee, err := svc.validateAndBuild(existing.CompanyID, req)
 	if err != nil {
 		return models.Employee{}, err
 	}
-	emp.ID = existing.ID
-	return s.employees.UpdateEmployee(emp)
+	employee.ID = existing.ID
+	return svc.employees.UpdateEmployee(employee)
 }
 
-func (s *EmployeeService) Delete(ownerID, id int64) error {
-	if _, err := s.findOwned(ownerID, id); err != nil {
+/** Delete verifies employee ownership and removes the employee record. */
+func (svc *EmployeeService) Delete(ownerID, empID int64) error {
+	if _, err := svc.findOwned(ownerID, empID); err != nil {
 		return err
 	}
-	return s.employees.DeleteEmployee(id)
+	return svc.employees.DeleteEmployee(empID)
 }
 
-func (s *EmployeeService) findOwned(ownerID, id int64) (models.Employee, error) {
-	e, err := s.employees.FindEmployeeByID(id)
+/** findOwned loads an employee and verifies its company is owned by ownerID. */
+func (svc *EmployeeService) findOwned(ownerID, empID int64) (models.Employee, error) {
+	employee, err := svc.employees.FindEmployeeByID(empID)
 	if err != nil {
 		if errors.Is(err, repositories.ErrNotFound) {
 			return models.Employee{}, ErrNotFound
 		}
 		return models.Employee{}, err
 	}
-	if err := s.companies.VerifyOwnership(ownerID, e.CompanyID); err != nil {
+	if err := svc.companies.VerifyOwnership(ownerID, employee.CompanyID); err != nil {
 		return models.Employee{}, err
 	}
-	return e, nil
+	return employee, nil
 }

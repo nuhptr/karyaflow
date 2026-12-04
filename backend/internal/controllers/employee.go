@@ -3,97 +3,114 @@ package controllers
 import (
 	"net/http"
 
+	"github.com/gin-gonic/gin"
 	"github.com/nuhptr/karyaflow/backend/internal/models"
 	"github.com/nuhptr/karyaflow/backend/internal/services"
 	"github.com/nuhptr/karyaflow/backend/internal/views"
 )
 
-// EmployeeController handles HTTP requests for employees.
+/**
+ * EmployeeController handles HTTP CRUD requests for company employees.
+ */
 type EmployeeController struct {
 	service *services.EmployeeService
 }
 
-// NewEmployeeController creates an EmployeeController.
-func NewEmployeeController(s *services.EmployeeService) *EmployeeController {
-	return &EmployeeController{service: s}
+/**
+ * NewEmployeeController constructs an EmployeeController backed by EmployeeService.
+ */
+func NewEmployeeController(service *services.EmployeeService) *EmployeeController {
+	return &EmployeeController{service: service}
 }
 
-func (c *EmployeeController) List(w http.ResponseWriter, r *http.Request) {
-	userID, ok := requireUserID(w, r)
-	if !ok {
-		return
-	}
-	companyID, valid := parseQueryID(r, "company_id")
+/**
+ * List handles GET /api/v1/employees with company, team, role, and search filters.
+ */
+func (ctrl *EmployeeController) List(ginCtx *gin.Context) {
+	userID, valid := requireUserID(ginCtx)
 	if !valid {
-		views.Error(w, http.StatusBadRequest, "valid company_id query param is required")
 		return
 	}
-	teamID, _ := parseQueryID(r, "team_id")
-	roleID, _ := parseQueryID(r, "role_id")
-	search := r.URL.Query().Get("search")
+	companyID, validComp := parseQueryID(ginCtx, "company_id")
+	if !validComp {
+		views.Error(ginCtx, http.StatusBadRequest, "valid company_id query param is required")
+		return
+	}
+	teamID, _ := parseQueryID(ginCtx, "team_id")
+	roleID, _ := parseQueryID(ginCtx, "role_id")
+	search := ginCtx.Query("search")
 
-	items, err := c.service.List(userID, companyID, teamID, roleID, search)
+	employees, err := ctrl.service.List(userID, companyID, teamID, roleID, search)
 	if err != nil {
-		handleServiceError(w, err)
+		handleServiceError(ginCtx, err)
 		return
 	}
-	views.OK(w, items)
+	views.OK(ginCtx, employees)
 }
 
-func (c *EmployeeController) Create(w http.ResponseWriter, r *http.Request) {
-	userID, ok := requireUserID(w, r)
-	if !ok {
+/**
+ * Create handles POST /api/v1/employees to add an employee to an owned company.
+ */
+func (ctrl *EmployeeController) Create(ginCtx *gin.Context) {
+	userID, valid := requireUserID(ginCtx)
+	if !valid {
 		return
 	}
 	var req models.EmployeeRequest
-	if err := decodeJSON(r, &req); err != nil {
-		views.Error(w, http.StatusBadRequest, err.Error())
+	if err := decodeJSON(ginCtx, &req); err != nil {
+		views.Error(ginCtx, http.StatusBadRequest, err.Error())
 		return
 	}
-	item, err := c.service.Create(userID, req)
+	employee, err := ctrl.service.Create(userID, req)
 	if err != nil {
-		handleServiceError(w, err)
+		handleServiceError(ginCtx, err)
 		return
 	}
-	views.Created(w, item)
+	views.Created(ginCtx, employee)
 }
 
-func (c *EmployeeController) Update(w http.ResponseWriter, r *http.Request) {
-	userID, ok := requireUserID(w, r)
-	if !ok {
+/**
+ * Update handles PUT /api/v1/employees/:id to modify an owned employee record.
+ */
+func (ctrl *EmployeeController) Update(ginCtx *gin.Context) {
+	userID, valid := requireUserID(ginCtx)
+	if !valid {
 		return
 	}
-	id, valid := parsePathID(r, "id")
-	if !valid {
-		views.Error(w, http.StatusBadRequest, "invalid employee id")
+	empID, validID := parsePathID(ginCtx, "id")
+	if !validID {
+		views.Error(ginCtx, http.StatusBadRequest, "invalid employee id")
 		return
 	}
 	var req models.EmployeeRequest
-	if err := decodeJSON(r, &req); err != nil {
-		views.Error(w, http.StatusBadRequest, err.Error())
+	if err := decodeJSON(ginCtx, &req); err != nil {
+		views.Error(ginCtx, http.StatusBadRequest, err.Error())
 		return
 	}
-	item, err := c.service.Update(userID, id, req)
+	employee, err := ctrl.service.Update(userID, empID, req)
 	if err != nil {
-		handleServiceError(w, err)
+		handleServiceError(ginCtx, err)
 		return
 	}
-	views.OK(w, item)
+	views.OK(ginCtx, employee)
 }
 
-func (c *EmployeeController) Delete(w http.ResponseWriter, r *http.Request) {
-	userID, ok := requireUserID(w, r)
-	if !ok {
-		return
-	}
-	id, valid := parsePathID(r, "id")
+/**
+ * Delete handles DELETE /api/v1/employees/:id to remove an owned employee record.
+ */
+func (ctrl *EmployeeController) Delete(ginCtx *gin.Context) {
+	userID, valid := requireUserID(ginCtx)
 	if !valid {
-		views.Error(w, http.StatusBadRequest, "invalid employee id")
 		return
 	}
-	if err := c.service.Delete(userID, id); err != nil {
-		handleServiceError(w, err)
+	empID, validID := parsePathID(ginCtx, "id")
+	if !validID {
+		views.Error(ginCtx, http.StatusBadRequest, "invalid employee id")
 		return
 	}
-	views.Message(w, http.StatusOK, "employee deleted")
+	if err := ctrl.service.Delete(userID, empID); err != nil {
+		handleServiceError(ginCtx, err)
+		return
+	}
+	views.Message(ginCtx, http.StatusOK, "employee deleted")
 }

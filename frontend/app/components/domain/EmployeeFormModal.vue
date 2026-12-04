@@ -45,6 +45,7 @@ watch(
   { immediate: true }
 )
 
+/** Validates required employee fields and emits a normalized payload to the parent view. */
 function handleSubmit(): void {
   if (!form.name.trim() || !form.email.trim() || !form.team_id || !form.role_id) return
   emit('submit', {

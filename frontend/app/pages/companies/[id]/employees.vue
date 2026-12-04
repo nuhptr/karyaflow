@@ -18,6 +18,7 @@ const selectedRoleId = ref<number | undefined>(undefined)
 const modalOpen = ref(false)
 const editingEmployee = ref<Employee | null>(null)
 
+/** Fetches company employees matching the current search, team, and role filters. */
 async function loadEmployees(): Promise<void> {
   await employeeStore.fetchEmployees({
     company_id: companyId.value,
@@ -37,16 +38,19 @@ onMounted(async () => {
 
 watch([selectedTeamId, selectedRoleId], () => loadEmployees())
 
+/** Opens the employee modal in create mode for onboarding a new staff member. */
 function openCreate(): void {
   editingEmployee.value = null
   modalOpen.value = true
 }
 
+/** Opens the employee modal prefilled with the selected employee's profile. */
 function openEdit(employee: Employee): void {
   editingEmployee.value = employee
   modalOpen.value = true
 }
 
+/** Saves a newly created or updated employee record and closes the modal. */
 async function handleSubmit(payload: UpdateEmployeePayload): Promise<void> {
   const result = editingEmployee.value
     ? await employeeStore.updateEmployee(editingEmployee.value.id, payload)
@@ -54,6 +58,7 @@ async function handleSubmit(payload: UpdateEmployeePayload): Promise<void> {
   if (result) modalOpen.value = false
 }
 
+/** Confirms removal and deletes the selected employee record. */
 async function handleDelete(employee: Employee): Promise<void> {
   if (!confirm(`Remove employee "${employee.name}"?`)) return
   await employeeStore.removeEmployee(employee.id)
@@ -76,24 +81,20 @@ async function handleDelete(employee: Employee): Promise<void> {
       </button>
     </div>
 
-    <form class="grid gap-3 sm:grid-cols-4" @submit.prevent="loadEmployees">
-      <input
-        v-model="search"
-        type="search"
-        placeholder="Search by name or email..."
-        class="rounded-xl border border-surface-200 bg-white px-3.5 py-2.5 text-sm sm:col-span-2"
-      />
-      <select v-model="selectedTeamId" class="rounded-xl border border-surface-200 bg-white px-3 py-2.5 text-sm">
-        <option :value="undefined">All teams</option>
-        <option v-for="team in teamStore.teams" :key="team.id" :value="team.id">{{ team.name }}</option>
-      </select>
-      <select v-model="selectedRoleId" class="rounded-xl border border-surface-200 bg-white px-3 py-2.5 text-sm">
-        <option :value="undefined">All roles</option>
-        <option v-for="role in roleStore.roles" :key="role.id" :value="role.id">{{ role.name }}</option>
-      </select>
-    </form>
+    <EmployeeFilterBar
+      v-model:search="search"
+      v-model:team-id="selectedTeamId"
+      v-model:role-id="selectedRoleId"
+      :teams="teamStore.teams"
+      :roles="roleStore.roles"
+      @submit="loadEmployees"
+    />
 
-    <div v-if="employeeStore.error" role="alert" class="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+    <div
+      v-if="employeeStore.error"
+      role="alert"
+      class="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700"
+    >
       {{ employeeStore.error }}
     </div>
 

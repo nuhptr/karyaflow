@@ -12,6 +12,7 @@ export const useTeamStore = defineStore('team', () => {
   const error = ref<string | null>(null)
   const service: ITeamService = createTeamService()
 
+  /** Loads all teams belonging to the specified company workspace. */
   async function fetchTeams(companyId: number): Promise<void> {
     loading.value = true
     error.value = null
@@ -24,6 +25,7 @@ export const useTeamStore = defineStore('team', () => {
     }
   }
 
+  /** Creates a new team and prepends it to the company's team list. */
   async function createTeam(payload: CreateTeamPayload): Promise<Team | null> {
     error.value = null
     try {
@@ -36,11 +38,12 @@ export const useTeamStore = defineStore('team', () => {
     }
   }
 
-  async function updateTeam(id: number, payload: UpdateTeamPayload): Promise<Team | null> {
+  /** Updates an existing team and refreshes its entry in local store state. */
+  async function updateTeam(teamId: number, payload: UpdateTeamPayload): Promise<Team | null> {
     error.value = null
     try {
-      const updated = await service.update(id, payload)
-      teams.value = teams.value.map((item) => (item.id === id ? updated : item))
+      const updated = await service.update(teamId, payload)
+      teams.value = teams.value.map((team) => (team.id === teamId ? updated : team))
       return updated
     } catch (err) {
       error.value = extractApiError(err, 'Failed to update team')
@@ -48,11 +51,12 @@ export const useTeamStore = defineStore('team', () => {
     }
   }
 
-  async function removeTeam(id: number): Promise<boolean> {
+  /** Deletes a team from the backend and removes it from local store state. */
+  async function removeTeam(teamId: number): Promise<boolean> {
     error.value = null
     try {
-      await service.remove(id)
-      teams.value = teams.value.filter((item) => item.id !== id)
+      await service.remove(teamId)
+      teams.value = teams.value.filter((team) => team.id !== teamId)
       return true
     } catch (err) {
       error.value = extractApiError(err, 'Failed to delete team')

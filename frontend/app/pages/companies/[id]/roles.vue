@@ -14,18 +14,21 @@ const formName = ref('')
 
 onMounted(() => roleStore.fetchRoles(companyId.value))
 
+/** Opens the role modal in create mode with an empty title input. */
 function openCreate(): void {
   editingRole.value = null
   formName.value = ''
   modalOpen.value = true
 }
 
+/** Opens the role modal prefilled with an existing role title for editing. */
 function openEdit(role: Role): void {
   editingRole.value = role
   formName.value = role.name
   modalOpen.value = true
 }
 
+/** Creates or updates a role record and closes the modal on success. */
 async function handleSubmit(): Promise<void> {
   const name = formName.value.trim()
   if (!name) return
@@ -35,6 +38,7 @@ async function handleSubmit(): Promise<void> {
   if (result) modalOpen.value = false
 }
 
+/** Confirms deletion and removes the selected role from the company. */
 async function handleDelete(role: Role): Promise<void> {
   if (!confirm(`Delete role "${role.name}"?`)) return
   await roleStore.removeRole(role.id)

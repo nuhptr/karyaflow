@@ -11,53 +11,78 @@ var (
 	ErrConflict = errors.New("resource already exists")
 )
 
-// UserRepository manages user persistence.
-type UserRepository interface {
-	CreateUser(u models.User) (models.User, error)
-	FindUserByEmail(email string) (models.User, error)
-	FindUserByID(id int64) (models.User, error)
+/**
+ * Store aggregates all domain repository contracts so the composition root
+ * can substitute memory.Store or mongodb.Store interchangeably (LSP/DIP).
+ */
+type Store interface {
+	UserRepository
+	CompanyRepository
+	TeamRepository
+	RoleRepository
+	ResponsibilityRepository
+	EmployeeRepository
 }
 
-// CompanyRepository manages company persistence.
+/**
+ * UserRepository manages persistence operations for HRIS user accounts.
+ */
+type UserRepository interface {
+	CreateUser(user models.User) (models.User, error)
+	FindUserByEmail(email string) (models.User, error)
+	FindUserByID(userID int64) (models.User, error)
+}
+
+/**
+ * CompanyRepository manages persistence operations for company records.
+ */
 type CompanyRepository interface {
 	ListCompaniesByOwner(ownerID int64) []models.Company
-	FindCompanyByID(id int64) (models.Company, error)
-	CreateCompany(c models.Company) (models.Company, error)
-	UpdateCompany(c models.Company) (models.Company, error)
-	DeleteCompany(id int64) error
+	FindCompanyByID(companyID int64) (models.Company, error)
+	CreateCompany(company models.Company) (models.Company, error)
+	UpdateCompany(company models.Company) (models.Company, error)
+	DeleteCompany(companyID int64) error
 }
 
-// TeamRepository manages team persistence.
+/**
+ * TeamRepository manages persistence operations for company teams.
+ */
 type TeamRepository interface {
 	ListTeamsByCompany(companyID int64) []models.Team
-	FindTeamByID(id int64) (models.Team, error)
-	CreateTeam(t models.Team) (models.Team, error)
-	UpdateTeam(t models.Team) (models.Team, error)
-	DeleteTeam(id int64) error
+	FindTeamByID(teamID int64) (models.Team, error)
+	CreateTeam(team models.Team) (models.Team, error)
+	UpdateTeam(team models.Team) (models.Team, error)
+	DeleteTeam(teamID int64) error
 }
 
-// RoleRepository manages role persistence.
+/**
+ * RoleRepository manages persistence operations for job roles.
+ */
 type RoleRepository interface {
 	ListRolesByCompany(companyID int64) []models.Role
-	FindRoleByID(id int64) (models.Role, error)
-	CreateRole(r models.Role) (models.Role, error)
-	UpdateRole(r models.Role) (models.Role, error)
-	DeleteRole(id int64) error
+	FindRoleByID(roleID int64) (models.Role, error)
+	CreateRole(role models.Role) (models.Role, error)
+	UpdateRole(role models.Role) (models.Role, error)
+	DeleteRole(roleID int64) error
 }
 
-// ResponsibilityRepository manages responsibility persistence.
+/**
+ * ResponsibilityRepository manages persistence operations for role duties.
+ */
 type ResponsibilityRepository interface {
 	ListResponsibilitiesByRole(roleID int64) []models.Responsibility
-	FindResponsibilityByID(id int64) (models.Responsibility, error)
-	CreateResponsibility(r models.Responsibility) (models.Responsibility, error)
-	DeleteResponsibility(id int64) error
+	FindResponsibilityByID(respID int64) (models.Responsibility, error)
+	CreateResponsibility(resp models.Responsibility) (models.Responsibility, error)
+	DeleteResponsibility(respID int64) error
 }
 
-// EmployeeRepository manages employee persistence.
+/**
+ * EmployeeRepository manages persistence operations for employee records.
+ */
 type EmployeeRepository interface {
 	ListEmployeesByCompany(companyID int64) []models.Employee
-	FindEmployeeByID(id int64) (models.Employee, error)
-	CreateEmployee(e models.Employee) (models.Employee, error)
-	UpdateEmployee(e models.Employee) (models.Employee, error)
-	DeleteEmployee(id int64) error
+	FindEmployeeByID(empID int64) (models.Employee, error)
+	CreateEmployee(employee models.Employee) (models.Employee, error)
+	UpdateEmployee(employee models.Employee) (models.Employee, error)
+	DeleteEmployee(empID int64) error
 }

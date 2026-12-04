@@ -7,19 +7,29 @@ import (
 	"os"
 )
 
-// Config holds runtime application configuration loaded from environment variables.
+/**
+ * Config holds runtime application configuration loaded from environment
+ * variables for HTTP serving, authentication, CORS, and storage backends.
+ */
 type Config struct {
-	Port       string
-	JWTSecret  string
-	CORSOrigin string
-	DataFile   string
+	Port          string
+	JWTSecret     string
+	CORSOrigin    string
+	DataFile      string
+	MongoURI      string
+	MongoDatabase string
 }
 
-// Load reads configuration from environment variables with safe defaults.
+/**
+ * Load reads runtime configuration from environment variables with safe
+ * defaults when the server boots up.
+ */
 func Load() Config {
 	port := getEnv("PORT", "8080")
 	corsOrigin := getEnv("CORS_ORIGIN", "http://localhost:3000")
 	dataFile := os.Getenv("DATA_FILE")
+	mongoURI := os.Getenv("MONGODB_URI")
+	mongoDatabase := getEnv("MONGODB_DATABASE", "karyaflow")
 	jwtSecret := os.Getenv("JWT_SECRET")
 
 	if jwtSecret == "" {
@@ -28,24 +38,34 @@ func Load() Config {
 	}
 
 	return Config{
-		Port:       port,
-		JWTSecret:  jwtSecret,
-		CORSOrigin: corsOrigin,
-		DataFile:   dataFile,
+		Port:          port,
+		JWTSecret:     jwtSecret,
+		CORSOrigin:    corsOrigin,
+		DataFile:      dataFile,
+		MongoURI:      mongoURI,
+		MongoDatabase: mongoDatabase,
 	}
 }
 
+/**
+ * getEnv retrieves an environment variable or returns the fallback value
+ * when the key is unset or empty.
+ */
 func getEnv(key, fallback string) string {
-	if val := os.Getenv(key); val != "" {
-		return val
+	if value := os.Getenv(key); value != "" {
+		return value
 	}
 	return fallback
 }
 
+/**
+ * generateDevSecret produces a cryptographically random 32-byte hex secret
+ * for ephemeral local development when JWT_SECRET is omitted.
+ */
 func generateDevSecret() string {
-	buf := make([]byte, 32)
-	if _, err := rand.Read(buf); err != nil {
+	buffer := make([]byte, 32)
+	if _, err := rand.Read(buffer); err != nil {
 		return "karyaflow-dev-fallback-secret-change-in-prod"
 	}
-	return hex.EncodeToString(buf)
+	return hex.EncodeToString(buffer)
 }

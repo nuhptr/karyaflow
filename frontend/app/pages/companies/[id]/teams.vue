@@ -15,6 +15,7 @@ const formIcon = ref('')
 
 onMounted(() => teamStore.fetchTeams(companyId.value))
 
+/** Opens the team modal in create mode with blank fields. */
 function openCreate(): void {
   editingTeam.value = null
   formName.value = ''
@@ -22,6 +23,7 @@ function openCreate(): void {
   modalOpen.value = true
 }
 
+/** Opens the team modal prefilled with an existing team for editing. */
 function openEdit(team: Team): void {
   editingTeam.value = team
   formName.value = team.name
@@ -29,6 +31,7 @@ function openEdit(team: Team): void {
   modalOpen.value = true
 }
 
+/** Creates or updates a company team and closes the modal when saved. */
 async function handleSubmit(): Promise<void> {
   const name = formName.value.trim()
   if (!name) return
@@ -39,6 +42,7 @@ async function handleSubmit(): Promise<void> {
   if (result) modalOpen.value = false
 }
 
+/** Confirms deletion and removes the selected team from the company. */
 async function handleDelete(team: Team): Promise<void> {
   if (!confirm(`Delete team "${team.name}"?`)) return
   await teamStore.removeTeam(team.id)
