@@ -13,14 +13,17 @@ export const useCompanyStore = defineStore('company', () => {
   const error = ref<string | null>(null)
   const service: ICompanyService = createCompanyService()
 
+  /** Resolves the currently selected company workspace object for overview headers. */
   const activeCompany = computed(
-    () => companies.value.find((item) => item.id === activeCompanyId.value) ?? null
+    () => companies.value.find((company) => company.id === activeCompanyId.value) ?? null
   )
 
-  function setActiveCompany(id: number | null): void {
-    activeCompanyId.value = id
+  /** Updates the active company workspace identifier when navigating between companies. */
+  function setActiveCompany(companyId: number | null): void {
+    activeCompanyId.value = companyId
   }
 
+  /** Loads all companies accessible to the authenticated user. */
   async function fetchCompanies(): Promise<void> {
     loading.value = true
     error.value = null
@@ -33,6 +36,7 @@ export const useCompanyStore = defineStore('company', () => {
     }
   }
 
+  /** Creates a new company workspace and prepends it to the local list. */
   async function createCompany(payload: CompanyPayload): Promise<Company | null> {
     error.value = null
     try {
@@ -45,11 +49,14 @@ export const useCompanyStore = defineStore('company', () => {
     }
   }
 
-  async function updateCompany(id: number, payload: CompanyPayload): Promise<Company | null> {
+  /** Updates an existing company workspace and synchronizes local store state. */
+  async function updateCompany(companyId: number, payload: CompanyPayload): Promise<Company | null> {
     error.value = null
     try {
-      const updated = await service.update(id, payload)
-      companies.value = companies.value.map((item) => (item.id === id ? updated : item))
+      const updated = await service.update(companyId, payload)
+      companies.value = companies.value.map((company) =>
+        company.id === companyId ? updated : company
+      )
       return updated
     } catch (err) {
       error.value = extractApiError(err, 'Failed to update company')
@@ -57,12 +64,13 @@ export const useCompanyStore = defineStore('company', () => {
     }
   }
 
-  async function removeCompany(id: number): Promise<boolean> {
+  /** Deletes a company workspace and clears active selection if it was selected. */
+  async function removeCompany(companyId: number): Promise<boolean> {
     error.value = null
     try {
-      await service.remove(id)
-      companies.value = companies.value.filter((item) => item.id !== id)
-      if (activeCompanyId.value === id) activeCompanyId.value = null
+      await service.remove(companyId)
+      companies.value = companies.value.filter((company) => company.id !== companyId)
+      if (activeCompanyId.value === companyId) activeCompanyId.value = null
       return true
     } catch (err) {
       error.value = extractApiError(err, 'Failed to delete company')

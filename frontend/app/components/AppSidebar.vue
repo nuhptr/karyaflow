@@ -12,11 +12,13 @@ const emit = defineEmits<{
 
 const route = useRoute()
 
+/** Extracts the active company identifier from the current route parameters. */
 const companyId = computed(() => {
-  const raw = route.params.id
-  return typeof raw === 'string' && raw.length > 0 ? raw : null
+  const rawParam = route.params.id
+  return typeof rawParam === 'string' && rawParam.length > 0 ? rawParam : null
 })
 
+/** Builds sidebar navigation links scoped to the active company workspace. */
 const navItems = computed(() => {
   const items = [{ label: 'Companies', to: '/' }]
   if (companyId.value) {

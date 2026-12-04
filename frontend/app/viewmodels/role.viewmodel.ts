@@ -1,32 +1,28 @@
 import { defineStore } from 'pinia'
 import { extractApiError } from '~/models/api.model'
-import type {
-  CreateResponsibilityPayload,
-  CreateRolePayload,
-  Responsibility,
-  Role,
-  UpdateRolePayload,
-} from '~/models/role.model'
+import type { CreateRolePayload, Role, UpdateRolePayload } from '~/models/role.model'
 import { createRoleService, type IRoleService } from '~/services/role.service'
+import { createResponsibilityActions } from '~/viewmodels/responsibility.viewmodel'
 
 /**
  * Pinia ViewModel managing roles and role responsibilities within a company.
  */
 export const useRoleStore = defineStore('role', () => {
   const roles = ref<Role[]>([])
-  const responsibilitiesByRole = ref<Record<number, Responsibility[]>>({})
   const loading = ref(false)
   const error = ref<string | null>(null)
   const service: IRoleService = createRoleService()
 
-  async function fetchResponsibilities(roleId: number): Promise<void> {
-    try {
-      responsibilitiesByRole.value[roleId] = await service.listResponsibilities(roleId)
-    } catch {
-      responsibilitiesByRole.value[roleId] = []
-    }
-  }
+  const {
+    responsibilitiesByRole,
+    fetchResponsibilities,
+    addResponsibility,
+    removeResponsibility,
+    initRoleBucket,
+    clearRoleBucket,
+  } = createResponsibilityActions(service, error)
 
+  /** Loads all roles for a company along with each role's responsibilities. */
   async function fetchRoles(companyId: number): Promise<void> {
     loading.value = true
     error.value = null
@@ -40,12 +36,13 @@ export const useRoleStore = defineStore('role', () => {
     }
   }
 
+  /** Creates a new role and initializes its empty responsibilities list. */
   async function createRole(payload: CreateRolePayload): Promise<Role | null> {
     error.value = null
     try {
       const created = await service.create(payload)
       roles.value = [created, ...roles.value]
-      responsibilitiesByRole.value[created.id] = []
+      initRoleBucket(created.id)
       return created
     } catch (err) {
       error.value = extractApiError(err, 'Failed to create role')
@@ -53,11 +50,12 @@ export const useRoleStore = defineStore('role', () => {
     }
   }
 
-  async function updateRole(id: number, payload: UpdateRolePayload): Promise<Role | null> {
+  /** Updates an existing role title and synchronizes local store state. */
+  async function updateRole(roleId: number, payload: UpdateRolePayload): Promise<Role | null> {
     error.value = null
     try {
-      const updated = await service.update(id, payload)
-      roles.value = roles.value.map((item) => (item.id === id ? updated : item))
+      const updated = await service.update(roleId, payload)
+      roles.value = roles.value.map((role) => (role.id === roleId ? updated : role))
       return updated
     } catch (err) {
       error.value = extractApiError(err, 'Failed to update role')
@@ -65,12 +63,13 @@ export const useRoleStore = defineStore('role', () => {
     }
   }
 
-  async function removeRole(id: number): Promise<boolean> {
+  /** Deletes a role and purges its cached responsibilities from local state. */
+  async function removeRole(roleId: number): Promise<boolean> {
     error.value = null
     try {
-      await service.remove(id)
-      roles.value = roles.value.filter((item) => item.id !== id)
-      delete responsibilitiesByRole.value[id]
+      await service.remove(roleId)
+      roles.value = roles.value.filter((role) => role.id !== roleId)
+      clearRoleBucket(roleId)
       return true
     } catch (err) {
       error.value = extractApiError(err, 'Failed to delete role')
@@ -78,35 +77,17 @@ export const useRoleStore = defineStore('role', () => {
     }
   }
 
-  async function addResponsibility(payload: CreateResponsibilityPayload): Promise<Responsibility | null> {
-    error.value = null
-    try {
-      const created = await service.addResponsibility(payload)
-      const list = responsibilitiesByRole.value[payload.role_id] ?? []
-      responsibilitiesByRole.value[payload.role_id] = [...list, created]
-      return created
-    } catch (err) {
-      error.value = extractApiError(err, 'Failed to add responsibility')
-      return null
-    }
-  }
-
-  async function removeResponsibility(roleId: number, id: number): Promise<boolean> {
-    error.value = null
-    try {
-      await service.removeResponsibility(id)
-      const list = responsibilitiesByRole.value[roleId] ?? []
-      responsibilitiesByRole.value[roleId] = list.filter((item) => item.id !== id)
-      return true
-    } catch (err) {
-      error.value = extractApiError(err, 'Failed to delete responsibility')
-      return false
-    }
-  }
-
   return {
-    roles, responsibilitiesByRole, loading, error,
-    fetchRoles, fetchResponsibilities, createRole, updateRole, removeRole,
-    addResponsibility, removeResponsibility,
+    roles,
+    responsibilitiesByRole,
+    loading,
+    error,
+    fetchRoles,
+    fetchResponsibilities,
+    createRole,
+    updateRole,
+    removeRole,
+    addResponsibility,
+    removeResponsibility,
   }
 })

@@ -7,79 +7,96 @@ import (
 	"github.com/nuhptr/karyaflow/backend/internal/models"
 )
 
-func (s *MemoryStore) ListTeamsByCompany(companyID int64) []models.Team {
-	s.mu.RLock()
-	defer s.mu.RUnlock()
+/**
+ * ListTeamsByCompany returns all teams belonging to companyID sorted by ID.
+ */
+func (store *MemoryStore) ListTeamsByCompany(companyID int64) []models.Team {
+	store.mu.RLock()
+	defer store.mu.RUnlock()
 
-	out := make([]models.Team, 0)
-	for _, t := range s.teams {
-		if t.CompanyID == companyID {
-			out = append(out, t)
+	result := make([]models.Team, 0)
+	for _, team := range store.teams {
+		if team.CompanyID == companyID {
+			result = append(result, team)
 		}
 	}
-	sort.Slice(out, func(i, j int) bool { return out[i].ID < out[j].ID })
-	return out
+	sort.Slice(result, func(leftIdx, rightIdx int) bool {
+		return result[leftIdx].ID < result[rightIdx].ID
+	})
+	return result
 }
 
-func (s *MemoryStore) FindTeamByID(id int64) (models.Team, error) {
-	s.mu.RLock()
-	defer s.mu.RUnlock()
+/**
+ * FindTeamByID retrieves a single team by its unique identifier.
+ */
+func (store *MemoryStore) FindTeamByID(teamID int64) (models.Team, error) {
+	store.mu.RLock()
+	defer store.mu.RUnlock()
 
-	t, ok := s.teams[id]
-	if !ok {
+	team, exists := store.teams[teamID]
+	if !exists {
 		return models.Team{}, ErrNotFound
 	}
-	return t, nil
+	return team, nil
 }
 
-func (s *MemoryStore) CreateTeam(t models.Team) (models.Team, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
+/**
+ * CreateTeam inserts a new team record with generated ID and timestamps.
+ */
+func (store *MemoryStore) CreateTeam(team models.Team) (models.Team, error) {
+	store.mu.Lock()
+	defer store.mu.Unlock()
 
 	now := time.Now().UTC()
-	t.ID = s.nextID()
-	t.CreatedAt = now
-	t.UpdatedAt = now
-	s.teams[t.ID] = t
+	team.ID = store.nextID()
+	team.CreatedAt = now
+	team.UpdatedAt = now
+	store.teams[team.ID] = team
 
-	if err := s.persistLocked(); err != nil {
-		delete(s.teams, t.ID)
+	if err := store.persistLocked(); err != nil {
+		delete(store.teams, team.ID)
 		return models.Team{}, err
 	}
-	return t, nil
+	return team, nil
 }
 
-func (s *MemoryStore) UpdateTeam(t models.Team) (models.Team, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
+/**
+ * UpdateTeam modifies an existing team while preserving company ownership.
+ */
+func (store *MemoryStore) UpdateTeam(team models.Team) (models.Team, error) {
+	store.mu.Lock()
+	defer store.mu.Unlock()
 
-	existing, ok := s.teams[t.ID]
-	if !ok {
+	existing, exists := store.teams[team.ID]
+	if !exists {
 		return models.Team{}, ErrNotFound
 	}
-	t.CompanyID = existing.CompanyID
-	t.CreatedAt = existing.CreatedAt
-	t.UpdatedAt = time.Now().UTC()
-	s.teams[t.ID] = t
+	team.CompanyID = existing.CompanyID
+	team.CreatedAt = existing.CreatedAt
+	team.UpdatedAt = time.Now().UTC()
+	store.teams[team.ID] = team
 
-	if err := s.persistLocked(); err != nil {
-		s.teams[t.ID] = existing
+	if err := store.persistLocked(); err != nil {
+		store.teams[team.ID] = existing
 		return models.Team{}, err
 	}
-	return t, nil
+	return team, nil
 }
 
-func (s *MemoryStore) DeleteTeam(id int64) error {
-	s.mu.Lock()
-	defer s.mu.Unlock()
+/**
+ * DeleteTeam removes a team by ID from the in-memory store.
+ */
+func (store *MemoryStore) DeleteTeam(teamID int64) error {
+	store.mu.Lock()
+	defer store.mu.Unlock()
 
-	existing, ok := s.teams[id]
-	if !ok {
+	existing, exists := store.teams[teamID]
+	if !exists {
 		return ErrNotFound
 	}
-	delete(s.teams, id)
-	if err := s.persistLocked(); err != nil {
-		s.teams[id] = existing
+	delete(store.teams, teamID)
+	if err := store.persistLocked(); err != nil {
+		store.teams[teamID] = existing
 		return err
 	}
 	return nil

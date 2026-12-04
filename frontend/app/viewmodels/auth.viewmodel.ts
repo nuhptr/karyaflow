@@ -16,12 +16,15 @@ export const useAuthStore = defineStore('auth', () => {
   const error = ref<string | null>(null)
   const service: IAuthService = createAuthService()
 
+  /** Indicates whether an auth token cookie is currently present for route guarding. */
   const isAuthenticated = computed(() => Boolean(tokenCookie.value))
 
+  /** Clears stale authentication error messages when entering login or register views. */
   function clearError(): void {
     error.value = null
   }
 
+  /** Authenticates a user with email/password and stores the resulting session. */
   async function login(payload: LoginPayload): Promise<boolean> {
     loading.value = true
     error.value = null
@@ -38,6 +41,7 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
+  /** Registers a new account and initializes the authenticated user session. */
   async function register(payload: RegisterPayload): Promise<boolean> {
     loading.value = true
     error.value = null
@@ -54,6 +58,7 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
+  /** Hydrates the active user profile from the API or resets invalid sessions. */
   async function fetchMe(): Promise<User | null> {
     if (!tokenCookie.value) return null
     try {
@@ -66,6 +71,7 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
+  /** Signs out the user on the backend and clears local session state. */
   async function logout(): Promise<void> {
     try {
       if (tokenCookie.value) await service.logout()

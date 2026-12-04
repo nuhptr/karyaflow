@@ -17,12 +17,22 @@ const emit = defineEmits<{
   delete: [employee: Employee]
 }>()
 
-function teamLabel(emp: Employee): string {
-  return emp.team_name || props.teams.find((t) => t.id === emp.team_id)?.name || '—'
+/** Resolves a display team name for an employee row using API metadata or the teams list. */
+function teamLabel(employee: Employee): string {
+  return (
+    employee.team_name ||
+    props.teams.find((team) => team.id === employee.team_id)?.name ||
+    '—'
+  )
 }
 
-function roleLabel(emp: Employee): string {
-  return emp.role_name || props.roles.find((r) => r.id === emp.role_id)?.name || '—'
+/** Resolves a display role title for an employee row using API metadata or the roles list. */
+function roleLabel(employee: Employee): string {
+  return (
+    employee.role_name ||
+    props.roles.find((role) => role.id === employee.role_id)?.name ||
+    '—'
+  )
 }
 </script>
 
@@ -40,41 +50,41 @@ function roleLabel(emp: Employee): string {
         </tr>
       </thead>
       <tbody class="divide-y divide-surface-100">
-        <tr v-for="emp in employees" :key="emp.id" class="hover:bg-surface-50/70">
+        <tr v-for="employee in employees" :key="employee.id" class="hover:bg-surface-50/70">
           <td class="px-5 py-4">
-            <p class="font-semibold text-ink-900">{{ emp.name }}</p>
-            <p class="text-xs text-ink-600">{{ emp.email }}</p>
+            <p class="font-semibold text-ink-900">{{ employee.name }}</p>
+            <p class="text-xs text-ink-600">{{ employee.email }}</p>
           </td>
-          <td class="px-5 py-4 text-ink-700">{{ teamLabel(emp) }}</td>
-          <td class="px-5 py-4 text-ink-700">{{ roleLabel(emp) }}</td>
+          <td class="px-5 py-4 text-ink-700">{{ teamLabel(employee) }}</td>
+          <td class="px-5 py-4 text-ink-700">{{ roleLabel(employee) }}</td>
           <td class="px-5 py-4 text-xs text-ink-600">
-            <p>{{ emp.phone }}</p>
-            <p class="capitalize">{{ emp.gender }}, {{ emp.age }} yrs</p>
+            <p>{{ employee.phone }}</p>
+            <p class="capitalize">{{ employee.gender }}, {{ employee.age }} yrs</p>
           </td>
           <td class="px-5 py-4">
             <span
               class="inline-flex rounded-full px-2.5 py-1 text-xs font-semibold"
               :class="
-                emp.is_verified
+                employee.is_verified
                   ? 'bg-emerald-50 text-emerald-700'
                   : 'bg-amber-50 text-amber-700'
               "
             >
-              {{ emp.is_verified ? 'Verified' : 'Pending' }}
+              {{ employee.is_verified ? 'Verified' : 'Pending' }}
             </span>
           </td>
           <td class="px-5 py-4 text-right">
             <button
               type="button"
               class="rounded-lg px-2.5 py-1 text-xs font-medium text-ink-700 hover:bg-surface-100"
-              @click="emit('edit', emp)"
+              @click="emit('edit', employee)"
             >
               Edit
             </button>
             <button
               type="button"
               class="ml-1 rounded-lg px-2.5 py-1 text-xs font-medium text-rose-600 hover:bg-rose-50"
-              @click="emit('delete', emp)"
+              @click="emit('delete', employee)"
             >
               Delete
             </button>

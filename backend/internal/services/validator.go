@@ -6,7 +6,10 @@ import (
 	"unicode/utf8"
 )
 
-// ValidateRequired trims and validates a required text field's length.
+/**
+ * ValidateRequired trims whitespace and enforces non-empty and max length
+ * constraints on required text inputs.
+ */
 func ValidateRequired(value, field string, maxLen int) (string, error) {
 	trimmed := strings.TrimSpace(value)
 	if trimmed == "" {
@@ -18,7 +21,9 @@ func ValidateRequired(value, field string, maxLen int) (string, error) {
 	return trimmed, nil
 }
 
-// ValidateOptional trims and validates an optional text field's max length.
+/**
+ * ValidateOptional trims whitespace and enforces max length on optional text inputs.
+ */
 func ValidateOptional(value, field string, maxLen int) (string, error) {
 	trimmed := strings.TrimSpace(value)
 	if utf8.RuneCountInString(trimmed) > maxLen {
@@ -27,7 +32,9 @@ func ValidateOptional(value, field string, maxLen int) (string, error) {
 	return trimmed, nil
 }
 
-// ValidateEmail normalizes and validates an email address.
+/**
+ * ValidateEmail normalizes and verifies that raw is a valid email address.
+ */
 func ValidateEmail(raw string) (string, error) {
 	email := strings.ToLower(strings.TrimSpace(raw))
 	if email == "" || len(email) > 254 {
@@ -40,39 +47,47 @@ func ValidateEmail(raw string) (string, error) {
 	return email, nil
 }
 
-// ValidatePassword checks minimum and maximum password length constraints.
+/**
+ * ValidatePassword enforces minimum and maximum password length bounds.
+ */
 func ValidatePassword(password string) error {
-	n := utf8.RuneCountInString(password)
-	if n < 8 {
+	runeCount := utf8.RuneCountInString(password)
+	if runeCount < 8 {
 		return validationErr("password must be at least 8 characters")
 	}
-	if n > 128 {
+	if runeCount > 128 {
 		return validationErr("password must be at most 128 characters")
 	}
 	return nil
 }
 
-// ValidatePositiveID ensures a foreign-key ID is positive.
-func ValidatePositiveID(id int64, field string) error {
-	if id <= 0 {
+/**
+ * ValidatePositiveID verifies that a foreign-key identifier is strictly positive.
+ */
+func ValidatePositiveID(entityID int64, field string) error {
+	if entityID <= 0 {
 		return validationErrorf("%s must be a positive integer", field)
 	}
 	return nil
 }
 
-// ValidateGender validates optional gender values.
+/**
+ * ValidateGender normalizes and validates optional employee gender values.
+ */
 func ValidateGender(raw string) (string, error) {
-	g := strings.ToUpper(strings.TrimSpace(raw))
-	if g == "" {
+	gender := strings.ToUpper(strings.TrimSpace(raw))
+	if gender == "" {
 		return "", nil
 	}
-	if g != "MALE" && g != "FEMALE" && g != "OTHER" {
+	if gender != "MALE" && gender != "FEMALE" && gender != "OTHER" {
 		return "", validationErr("gender must be MALE, FEMALE, or OTHER")
 	}
-	return g, nil
+	return gender, nil
 }
 
-// ValidateAge ensures age is zero (unset) or within working bounds.
+/**
+ * ValidateAge checks that age is either zero (unset) or within 0..120.
+ */
 func ValidateAge(age int) error {
 	if age < 0 || age > 120 {
 		return validationErr("age must be between 0 and 120")

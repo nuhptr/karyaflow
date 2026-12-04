@@ -3,93 +3,110 @@ package controllers
 import (
 	"net/http"
 
+	"github.com/gin-gonic/gin"
 	"github.com/nuhptr/karyaflow/backend/internal/models"
 	"github.com/nuhptr/karyaflow/backend/internal/services"
 	"github.com/nuhptr/karyaflow/backend/internal/views"
 )
 
-// RoleController handles HTTP requests for roles.
+/**
+ * RoleController handles HTTP CRUD requests for roles under owned companies.
+ */
 type RoleController struct {
 	service *services.RoleService
 }
 
-// NewRoleController creates a RoleController.
-func NewRoleController(s *services.RoleService) *RoleController {
-	return &RoleController{service: s}
+/**
+ * NewRoleController constructs a RoleController backed by RoleService.
+ */
+func NewRoleController(service *services.RoleService) *RoleController {
+	return &RoleController{service: service}
 }
 
-func (c *RoleController) List(w http.ResponseWriter, r *http.Request) {
-	userID, ok := requireUserID(w, r)
-	if !ok {
-		return
-	}
-	companyID, valid := parseQueryID(r, "company_id")
+/**
+ * List handles GET /api/v1/roles?company_id=... to list roles with duties.
+ */
+func (ctrl *RoleController) List(ginCtx *gin.Context) {
+	userID, valid := requireUserID(ginCtx)
 	if !valid {
-		views.Error(w, http.StatusBadRequest, "valid company_id query param is required")
 		return
 	}
-	items, err := c.service.List(userID, companyID)
+	companyID, validComp := parseQueryID(ginCtx, "company_id")
+	if !validComp {
+		views.Error(ginCtx, http.StatusBadRequest, "valid company_id query param is required")
+		return
+	}
+	roles, err := ctrl.service.List(userID, companyID)
 	if err != nil {
-		handleServiceError(w, err)
+		handleServiceError(ginCtx, err)
 		return
 	}
-	views.OK(w, items)
+	views.OK(ginCtx, roles)
 }
 
-func (c *RoleController) Create(w http.ResponseWriter, r *http.Request) {
-	userID, ok := requireUserID(w, r)
-	if !ok {
+/**
+ * Create handles POST /api/v1/roles to add a job role to an owned company.
+ */
+func (ctrl *RoleController) Create(ginCtx *gin.Context) {
+	userID, valid := requireUserID(ginCtx)
+	if !valid {
 		return
 	}
 	var req models.RoleRequest
-	if err := decodeJSON(r, &req); err != nil {
-		views.Error(w, http.StatusBadRequest, err.Error())
+	if err := decodeJSON(ginCtx, &req); err != nil {
+		views.Error(ginCtx, http.StatusBadRequest, err.Error())
 		return
 	}
-	item, err := c.service.Create(userID, req)
+	role, err := ctrl.service.Create(userID, req)
 	if err != nil {
-		handleServiceError(w, err)
+		handleServiceError(ginCtx, err)
 		return
 	}
-	views.Created(w, item)
+	views.Created(ginCtx, role)
 }
 
-func (c *RoleController) Update(w http.ResponseWriter, r *http.Request) {
-	userID, ok := requireUserID(w, r)
-	if !ok {
+/**
+ * Update handles PUT /api/v1/roles/:id to rename an owned job role.
+ */
+func (ctrl *RoleController) Update(ginCtx *gin.Context) {
+	userID, valid := requireUserID(ginCtx)
+	if !valid {
 		return
 	}
-	id, valid := parsePathID(r, "id")
-	if !valid {
-		views.Error(w, http.StatusBadRequest, "invalid role id")
+	roleID, validID := parsePathID(ginCtx, "id")
+	if !validID {
+		views.Error(ginCtx, http.StatusBadRequest, "invalid role id")
 		return
 	}
 	var req models.RoleRequest
-	if err := decodeJSON(r, &req); err != nil {
-		views.Error(w, http.StatusBadRequest, err.Error())
+	if err := decodeJSON(ginCtx, &req); err != nil {
+		views.Error(ginCtx, http.StatusBadRequest, err.Error())
 		return
 	}
-	item, err := c.service.Update(userID, id, req)
+	role, err := ctrl.service.Update(userID, roleID, req)
 	if err != nil {
-		handleServiceError(w, err)
+		handleServiceError(ginCtx, err)
 		return
 	}
-	views.OK(w, item)
+	views.OK(ginCtx, role)
 }
 
-func (c *RoleController) Delete(w http.ResponseWriter, r *http.Request) {
-	userID, ok := requireUserID(w, r)
-	if !ok {
-		return
-	}
-	id, valid := parsePathID(r, "id")
+/**
+ * Delete handles DELETE /api/v1/roles/:id to delete an owned job role.
+ */
+func (ctrl *RoleController) Delete(ginCtx *gin.Context) {
+	userID, valid := requireUserID(ginCtx)
 	if !valid {
-		views.Error(w, http.StatusBadRequest, "invalid role id")
 		return
 	}
-	if err := c.service.Delete(userID, id); err != nil {
-		handleServiceError(w, err)
+	roleID, validID := parsePathID(ginCtx, "id")
+	if !validID {
+		views.Error(ginCtx, http.StatusBadRequest, "invalid role id")
 		return
 	}
-	views.Message(w, http.StatusOK, "role deleted")
+	if err := ctrl.service.Delete(userID, roleID); err != nil {
+		handleServiceError(ginCtx, err)
+		return
+	}
+	views.Message(ginCtx, http.StatusOK, "role deleted")
 }

@@ -3,70 +3,84 @@ package controllers
 import (
 	"net/http"
 
+	"github.com/gin-gonic/gin"
 	"github.com/nuhptr/karyaflow/backend/internal/models"
 	"github.com/nuhptr/karyaflow/backend/internal/services"
 	"github.com/nuhptr/karyaflow/backend/internal/views"
 )
 
-// ResponsibilityController handles HTTP requests for role responsibilities.
+/**
+ * ResponsibilityController handles HTTP requests for role responsibilities.
+ */
 type ResponsibilityController struct {
 	service *services.ResponsibilityService
 }
 
-// NewResponsibilityController creates a ResponsibilityController.
-func NewResponsibilityController(s *services.ResponsibilityService) *ResponsibilityController {
-	return &ResponsibilityController{service: s}
+/**
+ * NewResponsibilityController constructs a ResponsibilityController.
+ */
+func NewResponsibilityController(service *services.ResponsibilityService) *ResponsibilityController {
+	return &ResponsibilityController{service: service}
 }
 
-func (c *ResponsibilityController) List(w http.ResponseWriter, r *http.Request) {
-	userID, ok := requireUserID(w, r)
-	if !ok {
-		return
-	}
-	roleID, valid := parseQueryID(r, "role_id")
+/**
+ * List handles GET /api/v1/responsibilities?role_id=... to list role duties.
+ */
+func (ctrl *ResponsibilityController) List(ginCtx *gin.Context) {
+	userID, valid := requireUserID(ginCtx)
 	if !valid {
-		views.Error(w, http.StatusBadRequest, "valid role_id query param is required")
 		return
 	}
-	items, err := c.service.List(userID, roleID)
+	roleID, validRole := parseQueryID(ginCtx, "role_id")
+	if !validRole {
+		views.Error(ginCtx, http.StatusBadRequest, "valid role_id query param is required")
+		return
+	}
+	items, err := ctrl.service.List(userID, roleID)
 	if err != nil {
-		handleServiceError(w, err)
+		handleServiceError(ginCtx, err)
 		return
 	}
-	views.OK(w, items)
+	views.OK(ginCtx, items)
 }
 
-func (c *ResponsibilityController) Create(w http.ResponseWriter, r *http.Request) {
-	userID, ok := requireUserID(w, r)
-	if !ok {
+/**
+ * Create handles POST /api/v1/responsibilities to add a duty to an owned role.
+ */
+func (ctrl *ResponsibilityController) Create(ginCtx *gin.Context) {
+	userID, valid := requireUserID(ginCtx)
+	if !valid {
 		return
 	}
 	var req models.ResponsibilityRequest
-	if err := decodeJSON(r, &req); err != nil {
-		views.Error(w, http.StatusBadRequest, err.Error())
+	if err := decodeJSON(ginCtx, &req); err != nil {
+		views.Error(ginCtx, http.StatusBadRequest, err.Error())
 		return
 	}
-	item, err := c.service.Create(userID, req)
+	item, err := ctrl.service.Create(userID, req)
 	if err != nil {
-		handleServiceError(w, err)
+		handleServiceError(ginCtx, err)
 		return
 	}
-	views.Created(w, item)
+	views.Created(ginCtx, item)
 }
 
-func (c *ResponsibilityController) Delete(w http.ResponseWriter, r *http.Request) {
-	userID, ok := requireUserID(w, r)
-	if !ok {
-		return
-	}
-	id, valid := parsePathID(r, "id")
+/**
+ * Delete handles DELETE /api/v1/responsibilities/:id to remove a role duty.
+ */
+func (ctrl *ResponsibilityController) Delete(ginCtx *gin.Context) {
+	userID, valid := requireUserID(ginCtx)
 	if !valid {
-		views.Error(w, http.StatusBadRequest, "invalid responsibility id")
 		return
 	}
-	if err := c.service.Delete(userID, id); err != nil {
-		handleServiceError(w, err)
+	respID, validID := parsePathID(ginCtx, "id")
+	if !validID {
+		views.Error(ginCtx, http.StatusBadRequest, "invalid responsibility id")
 		return
 	}
-	views.Message(w, http.StatusOK, "responsibility deleted")
+	if err := ctrl.service.Delete(userID, respID); err != nil {
+		handleServiceError(ginCtx, err)
+		return
+	}
+	views.Message(ginCtx, http.StatusOK, "responsibility deleted")
 }

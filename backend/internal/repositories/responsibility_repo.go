@@ -7,57 +7,71 @@ import (
 	"github.com/nuhptr/karyaflow/backend/internal/models"
 )
 
-func (s *MemoryStore) ListResponsibilitiesByRole(roleID int64) []models.Responsibility {
-	s.mu.RLock()
-	defer s.mu.RUnlock()
+/**
+ * ListResponsibilitiesByRole returns all duties assigned to roleID sorted by ID.
+ */
+func (store *MemoryStore) ListResponsibilitiesByRole(roleID int64) []models.Responsibility {
+	store.mu.RLock()
+	defer store.mu.RUnlock()
 
-	out := make([]models.Responsibility, 0)
-	for _, r := range s.responsibilities {
-		if r.RoleID == roleID {
-			out = append(out, r)
+	result := make([]models.Responsibility, 0)
+	for _, resp := range store.responsibilities {
+		if resp.RoleID == roleID {
+			result = append(result, resp)
 		}
 	}
-	sort.Slice(out, func(i, j int) bool { return out[i].ID < out[j].ID })
-	return out
+	sort.Slice(result, func(leftIdx, rightIdx int) bool {
+		return result[leftIdx].ID < result[rightIdx].ID
+	})
+	return result
 }
 
-func (s *MemoryStore) FindResponsibilityByID(id int64) (models.Responsibility, error) {
-	s.mu.RLock()
-	defer s.mu.RUnlock()
+/**
+ * FindResponsibilityByID retrieves a single responsibility by its identifier.
+ */
+func (store *MemoryStore) FindResponsibilityByID(respID int64) (models.Responsibility, error) {
+	store.mu.RLock()
+	defer store.mu.RUnlock()
 
-	r, ok := s.responsibilities[id]
-	if !ok {
+	resp, exists := store.responsibilities[respID]
+	if !exists {
 		return models.Responsibility{}, ErrNotFound
 	}
-	return r, nil
+	return resp, nil
 }
 
-func (s *MemoryStore) CreateResponsibility(r models.Responsibility) (models.Responsibility, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
+/**
+ * CreateResponsibility inserts a new responsibility record for a role.
+ */
+func (store *MemoryStore) CreateResponsibility(resp models.Responsibility) (models.Responsibility, error) {
+	store.mu.Lock()
+	defer store.mu.Unlock()
 
-	r.ID = s.nextID()
-	r.CreatedAt = time.Now().UTC()
-	s.responsibilities[r.ID] = r
+	resp.ID = store.nextID()
+	resp.CreatedAt = time.Now().UTC()
+	store.responsibilities[resp.ID] = resp
 
-	if err := s.persistLocked(); err != nil {
-		delete(s.responsibilities, r.ID)
+	if err := store.persistLocked(); err != nil {
+		delete(store.responsibilities, resp.ID)
 		return models.Responsibility{}, err
 	}
-	return r, nil
+	return resp, nil
 }
 
-func (s *MemoryStore) DeleteResponsibility(id int64) error {
-	s.mu.Lock()
-	defer s.mu.Unlock()
+/**
+ * DeleteResponsibility removes a responsibility by ID from the in-memory store.
+ */
+func (store *MemoryStore) DeleteResponsibility(respID int64) error {
+	store.mu.Lock()
+	defer store.mu.Unlock()
 
-	existing, ok := s.responsibilities[id]
-	if !ok {
+	existing, exists := store.responsibilities[respID]
+	if !exists {
 		return ErrNotFound
 	}
-	delete(s.responsibilities, id)
-	if err := s.persistLocked(); err != nil {
-		s.responsibilities[id] = existing
+	delete(store.responsibilities, respID)
+	if err := store.persistLocked(); err != nil {
+		store.responsibilities[respID] = existing
 		return err
 	}
 	return nil

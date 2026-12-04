@@ -1,14 +1,15 @@
 package routes
 
 import (
-	"net/http"
-
+	"github.com/gin-gonic/gin"
 	"github.com/nuhptr/karyaflow/backend/internal/controllers"
 	"github.com/nuhptr/karyaflow/backend/internal/middleware"
 	"github.com/nuhptr/karyaflow/backend/internal/services"
 )
 
-// Handlers groups all domain controllers for route registration.
+/**
+ * Handlers groups all domain controllers needed to wire /api/v1 routes.
+ */
 type Handlers struct {
 	Health         *controllers.HealthController
 	Auth           *controllers.AuthController
@@ -19,55 +20,63 @@ type Handlers struct {
 	Employee       *controllers.EmployeeController
 }
 
-// Options configures global middleware behavior.
+/**
+ * Options configures global Gin middleware behavior for the router.
+ */
 type Options struct {
 	CORSOrigin string
 	RateLimit  *middleware.RateLimiter
 	Tokens     services.TokenService
 }
 
-// NewRouter registers all /api/v1 routes and wraps them with security middleware.
-func NewRouter(h Handlers, opts Options) http.Handler {
-	mux := http.NewServeMux()
-	auth := middleware.Auth(opts.Tokens)
-	protect := func(fn http.HandlerFunc) http.Handler { return auth(fn) }
-
-	mux.HandleFunc("GET /api/v1/health", h.Health.Check)
-
-	mux.HandleFunc("POST /api/v1/auth/register", h.Auth.Register)
-	mux.HandleFunc("POST /api/v1/auth/login", h.Auth.Login)
-	mux.Handle("POST /api/v1/auth/logout", protect(h.Auth.Logout))
-	mux.Handle("GET /api/v1/auth/me", protect(h.Auth.Me))
-
-	mux.Handle("GET /api/v1/companies", protect(h.Company.List))
-	mux.Handle("POST /api/v1/companies", protect(h.Company.Create))
-	mux.Handle("PUT /api/v1/companies/{id}", protect(h.Company.Update))
-	mux.Handle("DELETE /api/v1/companies/{id}", protect(h.Company.Delete))
-
-	mux.Handle("GET /api/v1/teams", protect(h.Team.List))
-	mux.Handle("POST /api/v1/teams", protect(h.Team.Create))
-	mux.Handle("PUT /api/v1/teams/{id}", protect(h.Team.Update))
-	mux.Handle("DELETE /api/v1/teams/{id}", protect(h.Team.Delete))
-
-	mux.Handle("GET /api/v1/roles", protect(h.Role.List))
-	mux.Handle("POST /api/v1/roles", protect(h.Role.Create))
-	mux.Handle("PUT /api/v1/roles/{id}", protect(h.Role.Update))
-	mux.Handle("DELETE /api/v1/roles/{id}", protect(h.Role.Delete))
-
-	mux.Handle("GET /api/v1/responsibilities", protect(h.Responsibility.List))
-	mux.Handle("POST /api/v1/responsibilities", protect(h.Responsibility.Create))
-	mux.Handle("DELETE /api/v1/responsibilities/{id}", protect(h.Responsibility.Delete))
-
-	mux.Handle("GET /api/v1/employees", protect(h.Employee.List))
-	mux.Handle("POST /api/v1/employees", protect(h.Employee.Create))
-	mux.Handle("PUT /api/v1/employees/{id}", protect(h.Employee.Update))
-	mux.Handle("DELETE /api/v1/employees/{id}", protect(h.Employee.Delete))
-
-	var handler http.Handler = mux
+/**
+ * NewRouter constructs a hardened Gin engine registering all /api/v1
+ * public and JWT-protected HRIS endpoints.
+ */
+func NewRouter(handlers Handlers, opts Options) *gin.Engine {
+	engine := gin.New()
+	engine.Use(gin.Recovery())
+	engine.Use(middleware.SecurityHeaders())
+	engine.Use(middleware.CORS(opts.CORSOrigin))
 	if opts.RateLimit != nil {
-		handler = opts.RateLimit.Middleware(handler)
+		engine.Use(opts.RateLimit.Middleware())
 	}
-	handler = middleware.CORS(opts.CORSOrigin)(handler)
-	handler = middleware.SecurityHeaders(handler)
-	return handler
+
+	api := engine.Group("/api/v1")
+	api.GET("/health", handlers.Health.Check)
+	api.POST("/auth/register", handlers.Auth.Register)
+	api.POST("/auth/login", handlers.Auth.Login)
+
+	protected := api.Group("")
+	protected.Use(middleware.Auth(opts.Tokens))
+	{
+		protected.POST("/auth/logout", handlers.Auth.Logout)
+		protected.GET("/auth/me", handlers.Auth.Me)
+
+		protected.GET("/companies", handlers.Company.List)
+		protected.POST("/companies", handlers.Company.Create)
+		protected.PUT("/companies/:id", handlers.Company.Update)
+		protected.DELETE("/companies/:id", handlers.Company.Delete)
+
+		protected.GET("/teams", handlers.Team.List)
+		protected.POST("/teams", handlers.Team.Create)
+		protected.PUT("/teams/:id", handlers.Team.Update)
+		protected.DELETE("/teams/:id", handlers.Team.Delete)
+
+		protected.GET("/roles", handlers.Role.List)
+		protected.POST("/roles", handlers.Role.Create)
+		protected.PUT("/roles/:id", handlers.Role.Update)
+		protected.DELETE("/roles/:id", handlers.Role.Delete)
+
+		protected.GET("/responsibilities", handlers.Responsibility.List)
+		protected.POST("/responsibilities", handlers.Responsibility.Create)
+		protected.DELETE("/responsibilities/:id", handlers.Responsibility.Delete)
+
+		protected.GET("/employees", handlers.Employee.List)
+		protected.POST("/employees", handlers.Employee.Create)
+		protected.PUT("/employees/:id", handlers.Employee.Update)
+		protected.DELETE("/employees/:id", handlers.Employee.Delete)
+	}
+
+	return engine
 }

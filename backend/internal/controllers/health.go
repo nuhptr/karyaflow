@@ -1,22 +1,29 @@
 package controllers
 
 import (
-	"net/http"
 	"time"
 
+	"github.com/gin-gonic/gin"
 	"github.com/nuhptr/karyaflow/backend/internal/views"
 )
 
-// HealthController handles liveness and readiness probes.
+/**
+ * HealthController exposes the liveness and readiness probe endpoint.
+ */
 type HealthController struct{}
 
-// NewHealthController creates a HealthController.
+/**
+ * NewHealthController constructs a HealthController instance.
+ */
 func NewHealthController() *HealthController {
 	return &HealthController{}
 }
 
-func (c *HealthController) Check(w http.ResponseWriter, _ *http.Request) {
-	views.OK(w, map[string]any{
+/**
+ * Check handles GET /api/v1/health and returns service liveness metadata.
+ */
+func (ctrl *HealthController) Check(ginCtx *gin.Context) {
+	views.OK(ginCtx, map[string]any{
 		"status":    "ok",
 		"service":   "karyaflow-backend",
 		"timestamp": time.Now().UTC().Format(time.RFC3339),

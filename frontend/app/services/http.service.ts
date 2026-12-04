@@ -4,10 +4,14 @@ import type { QueryParams } from '~/models/api.model'
  * Abstraction for HTTP communication with the backend API (DIP).
  */
 export interface IHttpClient {
-  get<T>(path: string, query?: QueryParams): Promise<T>
-  post<T>(path: string, body?: Record<string, unknown>): Promise<T>
-  put<T>(path: string, body?: Record<string, unknown>): Promise<T>
-  delete<T>(path: string): Promise<T>
+  /** Sends an authenticated HTTP GET request to fetch a resource or collection. */
+  get<TResponse>(path: string, query?: QueryParams): Promise<TResponse>
+  /** Sends an authenticated HTTP POST request to create a resource or trigger an action. */
+  post<TResponse>(path: string, body?: Record<string, unknown>): Promise<TResponse>
+  /** Sends an authenticated HTTP PUT request to update an existing resource. */
+  put<TResponse>(path: string, body?: Record<string, unknown>): Promise<TResponse>
+  /** Sends an authenticated HTTP DELETE request to remove a resource. */
+  delete<TResponse>(path: string): Promise<TResponse>
 }
 
 /**
@@ -19,13 +23,15 @@ export class FetchHttpClient implements IHttpClient {
     private readonly getToken: () => string | null
   ) {}
 
+  /** Builds request headers attaching the Bearer token when an auth session exists. */
   private buildHeaders(): Record<string, string> {
     const token = this.getToken()
     return token ? { Authorization: `Bearer ${token}` } : {}
   }
 
-  async get<T>(path: string, query?: QueryParams): Promise<T> {
-    return $fetch<T>(path, {
+  /** Executes a GET request with optional query parameters against the backend API. */
+  async get<TResponse>(path: string, query?: QueryParams): Promise<TResponse> {
+    return $fetch<TResponse>(path, {
       baseURL: this.baseURL,
       method: 'GET',
       query: query ? { ...query } : undefined,
@@ -33,8 +39,9 @@ export class FetchHttpClient implements IHttpClient {
     })
   }
 
-  async post<T>(path: string, body?: Record<string, unknown>): Promise<T> {
-    return $fetch<T>(path, {
+  /** Executes a POST request with a JSON payload against the backend API. */
+  async post<TResponse>(path: string, body?: Record<string, unknown>): Promise<TResponse> {
+    return $fetch<TResponse>(path, {
       baseURL: this.baseURL,
       method: 'POST',
       body,
@@ -42,8 +49,9 @@ export class FetchHttpClient implements IHttpClient {
     })
   }
 
-  async put<T>(path: string, body?: Record<string, unknown>): Promise<T> {
-    return $fetch<T>(path, {
+  /** Executes a PUT request to persist updates to an existing backend resource. */
+  async put<TResponse>(path: string, body?: Record<string, unknown>): Promise<TResponse> {
+    return $fetch<TResponse>(path, {
       baseURL: this.baseURL,
       method: 'PUT',
       body,
@@ -51,8 +59,9 @@ export class FetchHttpClient implements IHttpClient {
     })
   }
 
-  async delete<T>(path: string): Promise<T> {
-    return $fetch<T>(path, {
+  /** Executes a DELETE request to remove a backend resource by path. */
+  async delete<TResponse>(path: string): Promise<TResponse> {
+    return $fetch<TResponse>(path, {
       baseURL: this.baseURL,
       method: 'DELETE',
       headers: this.buildHeaders(),
@@ -61,7 +70,7 @@ export class FetchHttpClient implements IHttpClient {
 }
 
 /**
- * Factory creating a configured `IHttpClient` bound to Nuxt runtime config and auth cookie.
+ * Creates a configured `IHttpClient` bound to Nuxt runtime config and the auth token cookie.
  */
 export function createHttpClient(): IHttpClient {
   const config = useRuntimeConfig()

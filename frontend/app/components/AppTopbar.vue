@@ -10,6 +10,7 @@ const emit = defineEmits<{
 
 const authStore = useAuthStore()
 
+/** Signs out the current user and redirects them to the login page. */
 async function handleLogout(): Promise<void> {
   await authStore.logout()
   await navigateTo('/login')

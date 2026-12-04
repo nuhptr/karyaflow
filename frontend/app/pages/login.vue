@@ -14,9 +14,13 @@ onMounted(() => {
   if (authStore.isAuthenticated) navigateTo('/')
 })
 
+/** Submits login credentials and redirects authenticated users to their intended destination. */
 async function handleSubmit(): Promise<void> {
-  const ok = await authStore.login({ email: email.value.trim(), password: password.value })
-  if (ok) {
+  const authenticated = await authStore.login({
+    email: email.value.trim(),
+    password: password.value,
+  })
+  if (authenticated) {
     const redirect = typeof route.query.redirect === 'string' ? route.query.redirect : '/'
     await navigateTo(redirect)
   }

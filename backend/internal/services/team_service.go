@@ -7,32 +7,42 @@ import (
 	"github.com/nuhptr/karyaflow/backend/internal/repositories"
 )
 
-// TeamService handles team CRUD with company ownership checks.
+/**
+ * TeamService handles team CRUD operations while enforcing company ownership.
+ */
 type TeamService struct {
 	teams     repositories.TeamRepository
 	companies *CompanyService
 }
 
-// NewTeamService creates a TeamService.
-func NewTeamService(t repositories.TeamRepository, c *CompanyService) *TeamService {
-	return &TeamService{teams: t, companies: c}
+/**
+ * NewTeamService constructs a TeamService with injected team and company dependencies.
+ */
+func NewTeamService(teams repositories.TeamRepository, companies *CompanyService) *TeamService {
+	return &TeamService{teams: teams, companies: companies}
 }
 
-func (s *TeamService) List(ownerID, companyID int64) ([]models.Team, error) {
+/**
+ * List returns all teams under companyID after verifying caller ownership.
+ */
+func (svc *TeamService) List(ownerID, companyID int64) ([]models.Team, error) {
 	if err := ValidatePositiveID(companyID, "company_id"); err != nil {
 		return nil, err
 	}
-	if err := s.companies.VerifyOwnership(ownerID, companyID); err != nil {
+	if err := svc.companies.VerifyOwnership(ownerID, companyID); err != nil {
 		return nil, err
 	}
-	return s.teams.ListTeamsByCompany(companyID), nil
+	return svc.teams.ListTeamsByCompany(companyID), nil
 }
 
-func (s *TeamService) Create(ownerID int64, req models.TeamRequest) (models.Team, error) {
+/**
+ * Create validates team fields, checks company ownership, and creates a team.
+ */
+func (svc *TeamService) Create(ownerID int64, req models.TeamRequest) (models.Team, error) {
 	if err := ValidatePositiveID(req.CompanyID, "company_id"); err != nil {
 		return models.Team{}, err
 	}
-	if err := s.companies.VerifyOwnership(ownerID, req.CompanyID); err != nil {
+	if err := svc.companies.VerifyOwnership(ownerID, req.CompanyID); err != nil {
 		return models.Team{}, err
 	}
 	name, err := ValidateRequired(req.Name, "name", 100)
@@ -43,13 +53,16 @@ func (s *TeamService) Create(ownerID int64, req models.TeamRequest) (models.Team
 	if err != nil {
 		return models.Team{}, err
 	}
-	return s.teams.CreateTeam(models.Team{
+	return svc.teams.CreateTeam(models.Team{
 		CompanyID: req.CompanyID, Name: name, Icon: icon,
 	})
 }
 
-func (s *TeamService) Update(ownerID, id int64, req models.TeamRequest) (models.Team, error) {
-	existing, err := s.findOwned(ownerID, id)
+/**
+ * Update verifies team ownership and updates its name and icon.
+ */
+func (svc *TeamService) Update(ownerID, teamID int64, req models.TeamRequest) (models.Team, error) {
+	existing, err := svc.findOwned(ownerID, teamID)
 	if err != nil {
 		return models.Team{}, err
 	}
@@ -61,28 +74,34 @@ func (s *TeamService) Update(ownerID, id int64, req models.TeamRequest) (models.
 	if err != nil {
 		return models.Team{}, err
 	}
-	return s.teams.UpdateTeam(models.Team{
+	return svc.teams.UpdateTeam(models.Team{
 		ID: existing.ID, CompanyID: existing.CompanyID, Name: name, Icon: icon,
 	})
 }
 
-func (s *TeamService) Delete(ownerID, id int64) error {
-	if _, err := s.findOwned(ownerID, id); err != nil {
+/**
+ * Delete verifies team ownership and removes the team record.
+ */
+func (svc *TeamService) Delete(ownerID, teamID int64) error {
+	if _, err := svc.findOwned(ownerID, teamID); err != nil {
 		return err
 	}
-	return s.teams.DeleteTeam(id)
+	return svc.teams.DeleteTeam(teamID)
 }
 
-func (s *TeamService) findOwned(ownerID, id int64) (models.Team, error) {
-	t, err := s.teams.FindTeamByID(id)
+/**
+ * findOwned loads a team and checks that its parent company is owned by ownerID.
+ */
+func (svc *TeamService) findOwned(ownerID, teamID int64) (models.Team, error) {
+	team, err := svc.teams.FindTeamByID(teamID)
 	if err != nil {
 		if errors.Is(err, repositories.ErrNotFound) {
 			return models.Team{}, ErrNotFound
 		}
 		return models.Team{}, err
 	}
-	if err := s.companies.VerifyOwnership(ownerID, t.CompanyID); err != nil {
+	if err := svc.companies.VerifyOwnership(ownerID, team.CompanyID); err != nil {
 		return models.Team{}, err
 	}
-	return t, nil
+	return team, nil
 }

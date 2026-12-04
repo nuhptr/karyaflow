@@ -7,21 +7,31 @@ import (
 	"github.com/nuhptr/karyaflow/backend/internal/repositories"
 )
 
-// CompanyService handles company business logic and ownership enforcement.
+/**
+ * CompanyService handles company CRUD business rules and tenant ownership checks.
+ */
 type CompanyService struct {
 	companies repositories.CompanyRepository
 }
 
-// NewCompanyService creates a CompanyService.
-func NewCompanyService(c repositories.CompanyRepository) *CompanyService {
-	return &CompanyService{companies: c}
+/**
+ * NewCompanyService constructs a CompanyService backed by CompanyRepository.
+ */
+func NewCompanyService(companies repositories.CompanyRepository) *CompanyService {
+	return &CompanyService{companies: companies}
 }
 
-func (s *CompanyService) List(ownerID int64) []models.Company {
-	return s.companies.ListCompaniesByOwner(ownerID)
+/**
+ * List returns all companies belonging to ownerID.
+ */
+func (svc *CompanyService) List(ownerID int64) []models.Company {
+	return svc.companies.ListCompaniesByOwner(ownerID)
 }
 
-func (s *CompanyService) Create(ownerID int64, req models.CompanyRequest) (models.Company, error) {
+/**
+ * Create validates company fields and persists a new company for ownerID.
+ */
+func (svc *CompanyService) Create(ownerID int64, req models.CompanyRequest) (models.Company, error) {
 	name, err := ValidateRequired(req.Name, "name", 120)
 	if err != nil {
 		return models.Company{}, err
@@ -30,13 +40,16 @@ func (s *CompanyService) Create(ownerID int64, req models.CompanyRequest) (model
 	if err != nil {
 		return models.Company{}, err
 	}
-	return s.companies.CreateCompany(models.Company{
+	return svc.companies.CreateCompany(models.Company{
 		OwnerID: ownerID, Name: name, Logo: logo,
 	})
 }
 
-func (s *CompanyService) Update(ownerID, id int64, req models.CompanyRequest) (models.Company, error) {
-	if err := s.VerifyOwnership(ownerID, id); err != nil {
+/**
+ * Update verifies ownership and modifies an existing company's name and logo.
+ */
+func (svc *CompanyService) Update(ownerID, companyID int64, req models.CompanyRequest) (models.Company, error) {
+	if err := svc.VerifyOwnership(ownerID, companyID); err != nil {
 		return models.Company{}, err
 	}
 	name, err := ValidateRequired(req.Name, "name", 120)
@@ -47,28 +60,33 @@ func (s *CompanyService) Update(ownerID, id int64, req models.CompanyRequest) (m
 	if err != nil {
 		return models.Company{}, err
 	}
-	return s.companies.UpdateCompany(models.Company{
-		ID: id, OwnerID: ownerID, Name: name, Logo: logo,
+	return svc.companies.UpdateCompany(models.Company{
+		ID: companyID, OwnerID: ownerID, Name: name, Logo: logo,
 	})
 }
 
-func (s *CompanyService) Delete(ownerID, id int64) error {
-	if err := s.VerifyOwnership(ownerID, id); err != nil {
+/**
+ * Delete verifies ownership and removes the company from storage.
+ */
+func (svc *CompanyService) Delete(ownerID, companyID int64) error {
+	if err := svc.VerifyOwnership(ownerID, companyID); err != nil {
 		return err
 	}
-	return s.companies.DeleteCompany(id)
+	return svc.companies.DeleteCompany(companyID)
 }
 
-// VerifyOwnership checks that companyID exists and is owned by ownerID.
-func (s *CompanyService) VerifyOwnership(ownerID, companyID int64) error {
-	c, err := s.companies.FindCompanyByID(companyID)
+/**
+ * VerifyOwnership enforces multi-tenant isolation by checking companyID belongs to ownerID.
+ */
+func (svc *CompanyService) VerifyOwnership(ownerID, companyID int64) error {
+	company, err := svc.companies.FindCompanyByID(companyID)
 	if err != nil {
 		if errors.Is(err, repositories.ErrNotFound) {
 			return ErrNotFound
 		}
 		return err
 	}
-	if c.OwnerID != ownerID {
+	if company.OwnerID != ownerID {
 		return ErrForbidden
 	}
 	return nil

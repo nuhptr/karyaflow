@@ -13,6 +13,7 @@ const formLogo = ref('')
 
 onMounted(() => companyStore.fetchCompanies())
 
+/** Opens the company modal in create mode with empty form inputs. */
 function openCreate(): void {
   editingCompany.value = null
   formName.value = ''
@@ -20,6 +21,7 @@ function openCreate(): void {
   modalOpen.value = true
 }
 
+/** Opens the company modal prefilled with an existing company's details for editing. */
 function openEdit(company: Company): void {
   editingCompany.value = company
   formName.value = company.name
@@ -27,6 +29,7 @@ function openEdit(company: Company): void {
   modalOpen.value = true
 }
 
+/** Persists a new or edited company workspace and closes the modal on success. */
 async function handleSubmit(): Promise<void> {
   const payload = { name: formName.value.trim(), logo: formLogo.value.trim() || undefined }
   if (!payload.name) return
@@ -36,6 +39,7 @@ async function handleSubmit(): Promise<void> {
   if (result) modalOpen.value = false
 }
 
+/** Confirms destructive deletion and removes the selected company workspace. */
 async function handleDelete(company: Company): Promise<void> {
   if (!confirm(`Delete "${company.name}" and all its associated records?`)) return
   await companyStore.removeCompany(company.id)

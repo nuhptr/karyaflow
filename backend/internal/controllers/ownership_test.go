@@ -7,25 +7,29 @@ import (
 	"testing"
 )
 
-func TestOwnershipIsolation(t *testing.T) {
-	r := newTestRouter(t)
+/**
+ * TestOwnershipIsolation verifies that users cannot read, modify, or delete
+ * companies or sub-resources owned by another tenant.
+ */
+func TestOwnershipIsolation(testCtx *testing.T) {
+	router := newTestRouter(testCtx)
 
-	regA := doReq(r, http.MethodPost, "/api/v1/auth/register", "", map[string]any{
+	regOwnerA := doReq(router, http.MethodPost, "/api/v1/auth/register", "", map[string]any{
 		"name": "Owner A", "email": "owner-a@karyaflow.io", "password": "Password123!",
 	})
-	regB := doReq(r, http.MethodPost, "/api/v1/auth/register", "", map[string]any{
+	regOwnerB := doReq(router, http.MethodPost, "/api/v1/auth/register", "", map[string]any{
 		"name": "Owner B", "email": "owner-b@karyaflow.io", "password": "Password123!",
 	})
 
-	var resA, resB struct {
+	var resOwnerA, resOwnerB struct {
 		Data struct {
 			Token string `json:"token"`
 		} `json:"data"`
 	}
-	_ = json.Unmarshal(regA.Body.Bytes(), &resA)
-	_ = json.Unmarshal(regB.Body.Bytes(), &resB)
+	_ = json.Unmarshal(regOwnerA.Body.Bytes(), &resOwnerA)
+	_ = json.Unmarshal(regOwnerB.Body.Bytes(), &resOwnerB)
 
-	comp := doReq(r, http.MethodPost, "/api/v1/companies", resA.Data.Token, map[string]any{
+	comp := doReq(router, http.MethodPost, "/api/v1/companies", resOwnerA.Data.Token, map[string]any{
 		"name": "Secret Corp",
 	})
 	var idRes struct {
@@ -36,20 +40,20 @@ func TestOwnershipIsolation(t *testing.T) {
 	_ = json.Unmarshal(comp.Body.Bytes(), &idRes)
 	compID := idRes.Data.ID
 
-	upd := doReq(r, http.MethodPut, fmt.Sprintf("/api/v1/companies/%d", compID), resB.Data.Token, map[string]any{
+	upd := doReq(router, http.MethodPut, fmt.Sprintf("/api/v1/companies/%d", compID), resOwnerB.Data.Token, map[string]any{
 		"name": "Hijacked Corp",
 	})
 	if upd.Code != http.StatusForbidden {
-		t.Fatalf("expected 403 for cross-tenant update, got %d", upd.Code)
+		testCtx.Fatalf("expected 403 for cross-tenant update, got %d", upd.Code)
 	}
 
-	del := doReq(r, http.MethodDelete, fmt.Sprintf("/api/v1/companies/%d", compID), resB.Data.Token, nil)
+	del := doReq(router, http.MethodDelete, fmt.Sprintf("/api/v1/companies/%d", compID), resOwnerB.Data.Token, nil)
 	if del.Code != http.StatusForbidden {
-		t.Fatalf("expected 403 for cross-tenant delete, got %d", del.Code)
+		testCtx.Fatalf("expected 403 for cross-tenant delete, got %d", del.Code)
 	}
 
-	teams := doReq(r, http.MethodGet, fmt.Sprintf("/api/v1/teams?company_id=%d", compID), resB.Data.Token, nil)
+	teams := doReq(router, http.MethodGet, fmt.Sprintf("/api/v1/teams?company_id=%d", compID), resOwnerB.Data.Token, nil)
 	if teams.Code != http.StatusForbidden {
-		t.Fatalf("expected 403 for cross-tenant teams list, got %d", teams.Code)
+		testCtx.Fatalf("expected 403 for cross-tenant teams list, got %d", teams.Code)
 	}
 }

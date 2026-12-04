@@ -1,21 +1,32 @@
 package middleware
 
-import "net/http"
+import (
+	"net/http"
+
+	"github.com/gin-gonic/gin"
+)
 
 const maxRequestBodyBytes = 1 << 20 // 1 MB
 
-// SecurityHeaders adds hardened HTTP security headers and caps request body size.
-func SecurityHeaders(next http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		h := w.Header()
-		h.Set("X-Content-Type-Options", "nosniff")
-		h.Set("X-Frame-Options", "DENY")
-		h.Set("Referrer-Policy", "strict-origin-when-cross-origin")
-		h.Set("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'")
-		h.Set("Permissions-Policy", "geolocation=(), microphone=(), camera=()")
-		h.Set("Cache-Control", "no-store")
+/**
+ * SecurityHeaders attaches hardened HTTP security response headers and
+ * caps incoming request bodies at 1 MB to mitigate DoS and clickjacking.
+ */
+func SecurityHeaders() gin.HandlerFunc {
+	return func(ginCtx *gin.Context) {
+		headers := ginCtx.Writer.Header()
+		headers.Set("X-Content-Type-Options", "nosniff")
+		headers.Set("X-Frame-Options", "DENY")
+		headers.Set("Referrer-Policy", "strict-origin-when-cross-origin")
+		headers.Set("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'")
+		headers.Set("Permissions-Policy", "geolocation=(), microphone=(), camera=()")
+		headers.Set("Cache-Control", "no-store")
 
-		r.Body = http.MaxBytesReader(w, r.Body, maxRequestBodyBytes)
-		next.ServeHTTP(w, r)
-	})
+		ginCtx.Request.Body = http.MaxBytesReader(
+			ginCtx.Writer,
+			ginCtx.Request.Body,
+			maxRequestBodyBytes,
+		)
+		ginCtx.Next()
+	}
 }

@@ -12,6 +12,7 @@ const teamStore = useTeamStore()
 const roleStore = useRoleStore()
 const employeeStore = useEmployeeStore()
 
+/** Resolves the numeric company identifier from the current route. */
 const companyId = computed(() => Number(route.params.id))
 
 onMounted(async () => {
@@ -24,6 +25,7 @@ onMounted(async () => {
   ])
 })
 
+/** Builds quick-navigation cards linking to employees, teams, and roles management views. */
 const quickLinks = computed(() => [
   {
     title: 'Manage Employees',

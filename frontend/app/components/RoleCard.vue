@@ -18,6 +18,7 @@ const emit = defineEmits<{
 
 const newResponsibility = ref('')
 
+/** Validates the inline responsibility input and emits a creation event for this role. */
 function handleAdd(): void {
   const trimmed = newResponsibility.value.trim()
   if (!trimmed) return

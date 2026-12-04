@@ -1,51 +1,64 @@
 package middleware
 
 import (
-	"context"
 	"net/http"
 	"strings"
 
+	"github.com/gin-gonic/gin"
 	"github.com/nuhptr/karyaflow/backend/internal/services"
 	"github.com/nuhptr/karyaflow/backend/internal/views"
 )
 
-type ctxKey string
-
 const (
-	userIDKey ctxKey = "auth_user_id"
-	tokenKey  ctxKey = "auth_token"
+	userIDKey = "auth_user_id"
+	tokenKey  = "auth_token"
 )
 
-// Auth verifies the Bearer JWT and injects user ID and token into context.
-func Auth(tokens services.TokenService) func(http.Handler) http.Handler {
-	return func(next http.Handler) http.Handler {
-		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			raw := r.Header.Get("Authorization")
-			if !strings.HasPrefix(raw, "Bearer ") {
-				views.Error(w, http.StatusUnauthorized, "missing or invalid authorization header")
-				return
-			}
-			token := strings.TrimSpace(strings.TrimPrefix(raw, "Bearer "))
-			userID, err := tokens.Verify(token)
-			if err != nil {
-				views.Error(w, http.StatusUnauthorized, "invalid or expired token")
-				return
-			}
-			ctx := context.WithValue(r.Context(), userIDKey, userID)
-			ctx = context.WithValue(ctx, tokenKey, token)
-			next.ServeHTTP(w, r.WithContext(ctx))
-		})
+/**
+ * Auth verifies the Bearer JWT in the Authorization header and stores the
+ * authenticated user ID and raw token in the Gin request context.
+ */
+func Auth(tokens services.TokenService) gin.HandlerFunc {
+	return func(ginCtx *gin.Context) {
+		rawHeader := ginCtx.GetHeader("Authorization")
+		if !strings.HasPrefix(rawHeader, "Bearer ") {
+			views.Error(ginCtx, http.StatusUnauthorized, "missing or invalid authorization header")
+			ginCtx.Abort()
+			return
+		}
+		token := strings.TrimSpace(strings.TrimPrefix(rawHeader, "Bearer "))
+		userID, err := tokens.Verify(token)
+		if err != nil {
+			views.Error(ginCtx, http.StatusUnauthorized, "invalid or expired token")
+			ginCtx.Abort()
+			return
+		}
+		ginCtx.Set(userIDKey, userID)
+		ginCtx.Set(tokenKey, token)
+		ginCtx.Next()
 	}
 }
 
-// UserIDFromContext retrieves the authenticated user ID from context.
-func UserIDFromContext(ctx context.Context) (int64, bool) {
-	id, ok := ctx.Value(userIDKey).(int64)
-	return id, ok && id > 0
+/**
+ * UserIDFromContext retrieves the authenticated user ID injected by Auth middleware.
+ */
+func UserIDFromContext(ginCtx *gin.Context) (int64, bool) {
+	value, exists := ginCtx.Get(userIDKey)
+	if !exists {
+		return 0, false
+	}
+	userID, valid := value.(int64)
+	return userID, valid && userID > 0
 }
 
-// TokenFromContext retrieves the raw Bearer token from context.
-func TokenFromContext(ctx context.Context) string {
-	tok, _ := ctx.Value(tokenKey).(string)
-	return tok
+/**
+ * TokenFromContext retrieves the raw Bearer token injected by Auth middleware.
+ */
+func TokenFromContext(ginCtx *gin.Context) string {
+	value, exists := ginCtx.Get(tokenKey)
+	if !exists {
+		return ""
+	}
+	token, _ := value.(string)
+	return token
 }

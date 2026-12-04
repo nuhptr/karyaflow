@@ -2,7 +2,14 @@ package services
 
 import "github.com/nuhptr/karyaflow/backend/internal/models"
 
-func (s *EmployeeService) validateAndBuild(companyID int64, req models.EmployeeRequest) (models.Employee, error) {
+/**
+ * validateAndBuild validates all employee request fields and cross-checks
+ * that referenced team and role IDs belong to the target company.
+ */
+func (svc *EmployeeService) validateAndBuild(
+	companyID int64,
+	req models.EmployeeRequest,
+) (models.Employee, error) {
 	name, err := ValidateRequired(req.Name, "name", 120)
 	if err != nil {
 		return models.Employee{}, err
@@ -27,14 +34,14 @@ func (s *EmployeeService) validateAndBuild(companyID int64, req models.EmployeeR
 		return models.Employee{}, err
 	}
 	if req.TeamID > 0 {
-		t, err := s.teams.FindTeamByID(req.TeamID)
-		if err != nil || t.CompanyID != companyID {
+		team, err := svc.teams.FindTeamByID(req.TeamID)
+		if err != nil || team.CompanyID != companyID {
 			return models.Employee{}, validationErr("team does not belong to company")
 		}
 	}
 	if req.RoleID > 0 {
-		r, err := s.roles.FindRoleByID(req.RoleID)
-		if err != nil || r.CompanyID != companyID {
+		role, err := svc.roles.FindRoleByID(req.RoleID)
+		if err != nil || role.CompanyID != companyID {
 			return models.Employee{}, validationErr("role does not belong to company")
 		}
 	}

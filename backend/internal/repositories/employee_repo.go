@@ -7,79 +7,96 @@ import (
 	"github.com/nuhptr/karyaflow/backend/internal/models"
 )
 
-func (s *MemoryStore) ListEmployeesByCompany(companyID int64) []models.Employee {
-	s.mu.RLock()
-	defer s.mu.RUnlock()
+/**
+ * ListEmployeesByCompany returns all employees in companyID sorted by ID.
+ */
+func (store *MemoryStore) ListEmployeesByCompany(companyID int64) []models.Employee {
+	store.mu.RLock()
+	defer store.mu.RUnlock()
 
-	out := make([]models.Employee, 0)
-	for _, e := range s.employees {
-		if e.CompanyID == companyID {
-			out = append(out, e)
+	result := make([]models.Employee, 0)
+	for _, employee := range store.employees {
+		if employee.CompanyID == companyID {
+			result = append(result, employee)
 		}
 	}
-	sort.Slice(out, func(i, j int) bool { return out[i].ID < out[j].ID })
-	return out
+	sort.Slice(result, func(leftIdx, rightIdx int) bool {
+		return result[leftIdx].ID < result[rightIdx].ID
+	})
+	return result
 }
 
-func (s *MemoryStore) FindEmployeeByID(id int64) (models.Employee, error) {
-	s.mu.RLock()
-	defer s.mu.RUnlock()
+/**
+ * FindEmployeeByID retrieves a single employee by primary identifier.
+ */
+func (store *MemoryStore) FindEmployeeByID(empID int64) (models.Employee, error) {
+	store.mu.RLock()
+	defer store.mu.RUnlock()
 
-	e, ok := s.employees[id]
-	if !ok {
+	employee, exists := store.employees[empID]
+	if !exists {
 		return models.Employee{}, ErrNotFound
 	}
-	return e, nil
+	return employee, nil
 }
 
-func (s *MemoryStore) CreateEmployee(e models.Employee) (models.Employee, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
+/**
+ * CreateEmployee inserts a new employee record with generated ID and timestamps.
+ */
+func (store *MemoryStore) CreateEmployee(employee models.Employee) (models.Employee, error) {
+	store.mu.Lock()
+	defer store.mu.Unlock()
 
 	now := time.Now().UTC()
-	e.ID = s.nextID()
-	e.CreatedAt = now
-	e.UpdatedAt = now
-	s.employees[e.ID] = e
+	employee.ID = store.nextID()
+	employee.CreatedAt = now
+	employee.UpdatedAt = now
+	store.employees[employee.ID] = employee
 
-	if err := s.persistLocked(); err != nil {
-		delete(s.employees, e.ID)
+	if err := store.persistLocked(); err != nil {
+		delete(store.employees, employee.ID)
 		return models.Employee{}, err
 	}
-	return e, nil
+	return employee, nil
 }
 
-func (s *MemoryStore) UpdateEmployee(e models.Employee) (models.Employee, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
+/**
+ * UpdateEmployee modifies an existing employee while preserving company ownership.
+ */
+func (store *MemoryStore) UpdateEmployee(employee models.Employee) (models.Employee, error) {
+	store.mu.Lock()
+	defer store.mu.Unlock()
 
-	existing, ok := s.employees[e.ID]
-	if !ok {
+	existing, exists := store.employees[employee.ID]
+	if !exists {
 		return models.Employee{}, ErrNotFound
 	}
-	e.CompanyID = existing.CompanyID
-	e.CreatedAt = existing.CreatedAt
-	e.UpdatedAt = time.Now().UTC()
-	s.employees[e.ID] = e
+	employee.CompanyID = existing.CompanyID
+	employee.CreatedAt = existing.CreatedAt
+	employee.UpdatedAt = time.Now().UTC()
+	store.employees[employee.ID] = employee
 
-	if err := s.persistLocked(); err != nil {
-		s.employees[e.ID] = existing
+	if err := store.persistLocked(); err != nil {
+		store.employees[employee.ID] = existing
 		return models.Employee{}, err
 	}
-	return e, nil
+	return employee, nil
 }
 
-func (s *MemoryStore) DeleteEmployee(id int64) error {
-	s.mu.Lock()
-	defer s.mu.Unlock()
+/**
+ * DeleteEmployee removes an employee by ID from the in-memory store.
+ */
+func (store *MemoryStore) DeleteEmployee(empID int64) error {
+	store.mu.Lock()
+	defer store.mu.Unlock()
 
-	existing, ok := s.employees[id]
-	if !ok {
+	existing, exists := store.employees[empID]
+	if !exists {
 		return ErrNotFound
 	}
-	delete(s.employees, id)
-	if err := s.persistLocked(); err != nil {
-		s.employees[id] = existing
+	delete(store.employees, empID)
+	if err := store.persistLocked(); err != nil {
+		store.employees[empID] = existing
 		return err
 	}
 	return nil

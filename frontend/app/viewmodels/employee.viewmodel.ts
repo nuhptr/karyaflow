@@ -17,8 +17,12 @@ export const useEmployeeStore = defineStore('employee', () => {
   const error = ref<string | null>(null)
   const service: IEmployeeService = createEmployeeService()
 
-  const verifiedCount = computed(() => employees.value.filter((item) => item.is_verified).length)
+  /** Counts verified staff members for company dashboard summary metrics. */
+  const verifiedCount = computed(
+    () => employees.value.filter((employee) => employee.is_verified).length
+  )
 
+  /** Loads employees matching the active company, team, role, and search filters. */
   async function fetchEmployees(filter: EmployeeFilter): Promise<void> {
     loading.value = true
     error.value = null
@@ -31,6 +35,7 @@ export const useEmployeeStore = defineStore('employee', () => {
     }
   }
 
+  /** Creates a new employee record and prepends it to the active list. */
   async function createEmployee(payload: CreateEmployeePayload): Promise<Employee | null> {
     error.value = null
     try {
@@ -43,14 +48,17 @@ export const useEmployeeStore = defineStore('employee', () => {
     }
   }
 
+  /** Updates an existing employee record and refreshes it in local store state. */
   async function updateEmployee(
-    id: number,
+    employeeId: number,
     payload: UpdateEmployeePayload
   ): Promise<Employee | null> {
     error.value = null
     try {
-      const updated = await service.update(id, payload)
-      employees.value = employees.value.map((item) => (item.id === id ? updated : item))
+      const updated = await service.update(employeeId, payload)
+      employees.value = employees.value.map((employee) =>
+        employee.id === employeeId ? updated : employee
+      )
       return updated
     } catch (err) {
       error.value = extractApiError(err, 'Failed to update employee')
@@ -58,11 +66,12 @@ export const useEmployeeStore = defineStore('employee', () => {
     }
   }
 
-  async function removeEmployee(id: number): Promise<boolean> {
+  /** Deletes an employee record from the backend and removes it from local state. */
+  async function removeEmployee(employeeId: number): Promise<boolean> {
     error.value = null
     try {
-      await service.remove(id)
-      employees.value = employees.value.filter((item) => item.id !== id)
+      await service.remove(employeeId)
+      employees.value = employees.value.filter((employee) => employee.id !== employeeId)
       return true
     } catch (err) {
       error.value = extractApiError(err, 'Failed to delete employee')

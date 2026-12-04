@@ -12,7 +12,7 @@ import (
 	"time"
 )
 
-// TokenService defines JWT generation, verification, and revocation (DIP).
+/** TokenService defines JWT issuance, verification, and logout revocation (DIP). */
 type TokenService interface {
 	Generate(userID int64) (string, error)
 	Verify(token string) (int64, error)
@@ -30,7 +30,7 @@ type jwtClaims struct {
 	Exp int64 `json:"exp"`
 }
 
-// JWTService implements HS256 JWT signing/verification with a revocation denylist.
+/** JWTService implements HS256 JWT signing, constant-time verification, and revocation. */
 type JWTService struct {
 	secret  []byte
 	ttl     time.Duration
@@ -38,7 +38,7 @@ type JWTService struct {
 	revoked map[string]int64
 }
 
-// NewJWTService creates a new HS256 JWTService with the given secret and TTL.
+/** NewJWTService creates an HS256 JWTService configured with secret and TTL. */
 func NewJWTService(secret string, ttl time.Duration) *JWTService {
 	return &JWTService{
 		secret:  []byte(secret),
@@ -47,63 +47,68 @@ func NewJWTService(secret string, ttl time.Duration) *JWTService {
 	}
 }
 
-func (j *JWTService) Generate(userID int64) (string, error) {
+/** Generate mints a signed HS256 JWT encoding userID and expiration claims. */
+func (svc *JWTService) Generate(userID int64) (string, error) {
 	now := time.Now().UTC()
-	hdr, _ := json.Marshal(jwtHeader{Alg: "HS256", Typ: "JWT"})
-	clm, err := json.Marshal(jwtClaims{Sub: userID, Iat: now.Unix(), Exp: now.Add(j.ttl).Unix()})
+	headerBytes, _ := json.Marshal(jwtHeader{Alg: "HS256", Typ: "JWT"})
+	claimsBytes, err := json.Marshal(jwtClaims{Sub: userID, Iat: now.Unix(), Exp: now.Add(svc.ttl).Unix()})
 	if err != nil {
 		return "", err
 	}
-	enc := base64.RawURLEncoding
-	unsigned := enc.EncodeToString(hdr) + "." + enc.EncodeToString(clm)
-	return unsigned + "." + enc.EncodeToString(j.sign(unsigned)), nil
+	encoder := base64.RawURLEncoding
+	unsigned := encoder.EncodeToString(headerBytes) + "." + encoder.EncodeToString(claimsBytes)
+	return unsigned + "." + encoder.EncodeToString(svc.sign(unsigned)), nil
 }
 
-func (j *JWTService) Verify(token string) (int64, error) {
+/** Verify validates token signature, algorithm, expiration, and revocation status. */
+func (svc *JWTService) Verify(token string) (int64, error) {
 	parts := strings.Split(token, ".")
-	if j.isRevoked(token) || len(parts) != 3 {
+	if svc.isRevoked(token) || len(parts) != 3 {
 		return 0, ErrUnauthorized
 	}
-	enc := base64.RawURLEncoding
-	sig, err := enc.DecodeString(parts[2])
-	if err != nil || subtle.ConstantTimeCompare(sig, j.sign(parts[0]+"."+parts[1])) != 1 {
+	encoder := base64.RawURLEncoding
+	sig, err := encoder.DecodeString(parts[2])
+	if err != nil || subtle.ConstantTimeCompare(sig, svc.sign(parts[0]+"."+parts[1])) != 1 {
 		return 0, ErrUnauthorized
 	}
 	var hdr jwtHeader
-	if hb, err := enc.DecodeString(parts[0]); err != nil || json.Unmarshal(hb, &hdr) != nil || hdr.Alg != "HS256" {
+	if hdrBytes, err := encoder.DecodeString(parts[0]); err != nil || json.Unmarshal(hdrBytes, &hdr) != nil || hdr.Alg != "HS256" {
 		return 0, ErrUnauthorized
 	}
-	var clm jwtClaims
-	if cb, err := enc.DecodeString(parts[1]); err != nil || json.Unmarshal(cb, &clm) != nil {
+	var claims jwtClaims
+	if clmBytes, err := encoder.DecodeString(parts[1]); err != nil || json.Unmarshal(clmBytes, &claims) != nil {
 		return 0, ErrUnauthorized
 	}
-	if clm.Sub <= 0 || time.Now().UTC().Unix() >= clm.Exp {
+	if claims.Sub <= 0 || time.Now().UTC().Unix() >= claims.Exp {
 		return 0, errors.Join(ErrUnauthorized, errors.New("token expired"))
 	}
-	return clm.Sub, nil
+	return claims.Sub, nil
 }
 
-func (j *JWTService) Revoke(token string) {
-	j.mu.Lock()
-	defer j.mu.Unlock()
+/** Revoke adds token to the denylist on logout and prunes expired entries. */
+func (svc *JWTService) Revoke(token string) {
+	svc.mu.Lock()
+	defer svc.mu.Unlock()
 	now := time.Now().UTC().Unix()
-	for k, exp := range j.revoked {
+	for revokedToken, exp := range svc.revoked {
 		if now >= exp {
-			delete(j.revoked, k)
+			delete(svc.revoked, revokedToken)
 		}
 	}
-	j.revoked[token] = time.Now().UTC().Add(j.ttl).Unix()
+	svc.revoked[token] = time.Now().UTC().Add(svc.ttl).Unix()
 }
 
-func (j *JWTService) isRevoked(token string) bool {
-	j.mu.RLock()
-	defer j.mu.RUnlock()
-	_, ok := j.revoked[token]
-	return ok
+/** isRevoked checks whether token has been invalidated in the denylist. */
+func (svc *JWTService) isRevoked(token string) bool {
+	svc.mu.RLock()
+	defer svc.mu.RUnlock()
+	_, found := svc.revoked[token]
+	return found
 }
 
-func (j *JWTService) sign(unsigned string) []byte {
-	mac := hmac.New(sha256.New, j.secret)
+/** sign computes the HMAC-SHA256 signature over the unsigned JWT segment. */
+func (svc *JWTService) sign(unsigned string) []byte {
+	mac := hmac.New(sha256.New, svc.secret)
 	mac.Write([]byte(unsigned))
 	return mac.Sum(nil)
 }

@@ -7,79 +7,96 @@ import (
 	"github.com/nuhptr/karyaflow/backend/internal/models"
 )
 
-func (s *MemoryStore) ListCompaniesByOwner(ownerID int64) []models.Company {
-	s.mu.RLock()
-	defer s.mu.RUnlock()
+/**
+ * ListCompaniesByOwner returns all companies owned by ownerID sorted by ID.
+ */
+func (store *MemoryStore) ListCompaniesByOwner(ownerID int64) []models.Company {
+	store.mu.RLock()
+	defer store.mu.RUnlock()
 
-	out := make([]models.Company, 0)
-	for _, c := range s.companies {
-		if c.OwnerID == ownerID {
-			out = append(out, c)
+	result := make([]models.Company, 0)
+	for _, company := range store.companies {
+		if company.OwnerID == ownerID {
+			result = append(result, company)
 		}
 	}
-	sort.Slice(out, func(i, j int) bool { return out[i].ID < out[j].ID })
-	return out
+	sort.Slice(result, func(leftIdx, rightIdx int) bool {
+		return result[leftIdx].ID < result[rightIdx].ID
+	})
+	return result
 }
 
-func (s *MemoryStore) FindCompanyByID(id int64) (models.Company, error) {
-	s.mu.RLock()
-	defer s.mu.RUnlock()
+/**
+ * FindCompanyByID retrieves a single company by its unique identifier.
+ */
+func (store *MemoryStore) FindCompanyByID(companyID int64) (models.Company, error) {
+	store.mu.RLock()
+	defer store.mu.RUnlock()
 
-	c, ok := s.companies[id]
-	if !ok {
+	company, exists := store.companies[companyID]
+	if !exists {
 		return models.Company{}, ErrNotFound
 	}
-	return c, nil
+	return company, nil
 }
 
-func (s *MemoryStore) CreateCompany(c models.Company) (models.Company, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
+/**
+ * CreateCompany inserts a new company record with generated ID and timestamps.
+ */
+func (store *MemoryStore) CreateCompany(company models.Company) (models.Company, error) {
+	store.mu.Lock()
+	defer store.mu.Unlock()
 
 	now := time.Now().UTC()
-	c.ID = s.nextID()
-	c.CreatedAt = now
-	c.UpdatedAt = now
-	s.companies[c.ID] = c
+	company.ID = store.nextID()
+	company.CreatedAt = now
+	company.UpdatedAt = now
+	store.companies[company.ID] = company
 
-	if err := s.persistLocked(); err != nil {
-		delete(s.companies, c.ID)
+	if err := store.persistLocked(); err != nil {
+		delete(store.companies, company.ID)
 		return models.Company{}, err
 	}
-	return c, nil
+	return company, nil
 }
 
-func (s *MemoryStore) UpdateCompany(c models.Company) (models.Company, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
+/**
+ * UpdateCompany modifies an existing company while preserving immutable metadata.
+ */
+func (store *MemoryStore) UpdateCompany(company models.Company) (models.Company, error) {
+	store.mu.Lock()
+	defer store.mu.Unlock()
 
-	existing, ok := s.companies[c.ID]
-	if !ok {
+	existing, exists := store.companies[company.ID]
+	if !exists {
 		return models.Company{}, ErrNotFound
 	}
-	c.OwnerID = existing.OwnerID
-	c.CreatedAt = existing.CreatedAt
-	c.UpdatedAt = time.Now().UTC()
-	s.companies[c.ID] = c
+	company.OwnerID = existing.OwnerID
+	company.CreatedAt = existing.CreatedAt
+	company.UpdatedAt = time.Now().UTC()
+	store.companies[company.ID] = company
 
-	if err := s.persistLocked(); err != nil {
-		s.companies[c.ID] = existing
+	if err := store.persistLocked(); err != nil {
+		store.companies[company.ID] = existing
 		return models.Company{}, err
 	}
-	return c, nil
+	return company, nil
 }
 
-func (s *MemoryStore) DeleteCompany(id int64) error {
-	s.mu.Lock()
-	defer s.mu.Unlock()
+/**
+ * DeleteCompany removes a company by ID from the in-memory store.
+ */
+func (store *MemoryStore) DeleteCompany(companyID int64) error {
+	store.mu.Lock()
+	defer store.mu.Unlock()
 
-	existing, ok := s.companies[id]
-	if !ok {
+	existing, exists := store.companies[companyID]
+	if !exists {
 		return ErrNotFound
 	}
-	delete(s.companies, id)
-	if err := s.persistLocked(); err != nil {
-		s.companies[id] = existing
+	delete(store.companies, companyID)
+	if err := store.persistLocked(); err != nil {
+		store.companies[companyID] = existing
 		return err
 	}
 	return nil

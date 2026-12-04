@@ -7,59 +7,72 @@ import (
 	"github.com/nuhptr/karyaflow/backend/internal/repositories"
 )
 
-// ResponsibilityService manages responsibilities under owned roles.
+/**
+ * ResponsibilityService manages duties under roles owned by the caller.
+ */
 type ResponsibilityService struct {
 	resps repositories.ResponsibilityRepository
 	roles *RoleService
 }
 
-// NewResponsibilityService creates a ResponsibilityService.
+/**
+ * NewResponsibilityService constructs a ResponsibilityService.
+ */
 func NewResponsibilityService(
-	resp repositories.ResponsibilityRepository,
+	resps repositories.ResponsibilityRepository,
 	roles *RoleService,
 ) *ResponsibilityService {
-	return &ResponsibilityService{resps: resp, roles: roles}
+	return &ResponsibilityService{resps: resps, roles: roles}
 }
 
-func (s *ResponsibilityService) List(ownerID, roleID int64) ([]models.Responsibility, error) {
+/**
+ * List returns all responsibilities for roleID after verifying role ownership.
+ */
+func (svc *ResponsibilityService) List(ownerID, roleID int64) ([]models.Responsibility, error) {
 	if err := ValidatePositiveID(roleID, "role_id"); err != nil {
 		return nil, err
 	}
-	if _, err := s.roles.FindOwned(ownerID, roleID); err != nil {
+	if _, err := svc.roles.FindOwned(ownerID, roleID); err != nil {
 		return nil, err
 	}
-	return s.resps.ListResponsibilitiesByRole(roleID), nil
+	return svc.resps.ListResponsibilitiesByRole(roleID), nil
 }
 
-func (s *ResponsibilityService) Create(
+/**
+ * Create validates and attaches a new responsibility to an owned role.
+ */
+func (svc *ResponsibilityService) Create(
 	ownerID int64,
 	req models.ResponsibilityRequest,
 ) (models.Responsibility, error) {
 	if err := ValidatePositiveID(req.RoleID, "role_id"); err != nil {
 		return models.Responsibility{}, err
 	}
-	if _, err := s.roles.FindOwned(ownerID, req.RoleID); err != nil {
+	if _, err := svc.roles.FindOwned(ownerID, req.RoleID); err != nil {
 		return models.Responsibility{}, err
 	}
 	name, err := ValidateRequired(req.Name, "name", 150)
 	if err != nil {
 		return models.Responsibility{}, err
 	}
-	return s.resps.CreateResponsibility(models.Responsibility{
+	return svc.resps.CreateResponsibility(models.Responsibility{
 		RoleID: req.RoleID, Name: name,
 	})
 }
 
-func (s *ResponsibilityService) Delete(ownerID, id int64) error {
-	r, err := s.resps.FindResponsibilityByID(id)
+/**
+ * Delete verifies parent role ownership and deletes the responsibility.
+ */
+func (svc *ResponsibilityService) Delete(ownerID, respID int64) error {
+	resp, err := svc.resps.FindResponsibilityByID(respID)
 	if err != nil {
 		if errors.Is(err, repositories.ErrNotFound) {
 			return ErrNotFound
 		}
 		return err
 	}
-	if _, err := s.roles.FindOwned(ownerID, r.RoleID); err != nil {
+	if _, err := svc.roles.FindOwned(ownerID, resp.RoleID); err != nil {
 		return err
 	}
-	return s.resps.DeleteResponsibility(id)
+	return svc.resps.DeleteResponsibility(respID)
 }
