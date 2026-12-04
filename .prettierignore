@@ -1,0 +1,18 @@
+# Dependencies & build outputs
+node_modules/
+.nuxt/
+.output/
+dist/
+coverage/
+bun.lock
+
+# Go backend
+backend/
+*.go
+go.mod
+go.sum
+
+# Environment & OS files
+.env
+.env.*
+.DS_Store
