@@ -1,23 +1,24 @@
-package repositories
+package memory
 
 import (
 	"strings"
 	"time"
 
 	"github.com/nuhptr/karyaflow/backend/internal/models"
+	"github.com/nuhptr/karyaflow/backend/internal/repositories"
 )
 
 /**
  * CreateUser persists a new user in memory after enforcing email uniqueness.
  */
-func (store *MemoryStore) CreateUser(user models.User) (models.User, error) {
+func (store *Store) CreateUser(user models.User) (models.User, error) {
 	store.mu.Lock()
 	defer store.mu.Unlock()
 
 	email := strings.ToLower(strings.TrimSpace(user.Email))
 	for _, existing := range store.users {
 		if existing.Email == email {
-			return models.User{}, ErrConflict
+			return models.User{}, repositories.ErrConflict
 		}
 	}
 
@@ -38,7 +39,7 @@ func (store *MemoryStore) CreateUser(user models.User) (models.User, error) {
 /**
  * FindUserByEmail looks up a user account by normalized email for login.
  */
-func (store *MemoryStore) FindUserByEmail(email string) (models.User, error) {
+func (store *Store) FindUserByEmail(email string) (models.User, error) {
 	store.mu.RLock()
 	defer store.mu.RUnlock()
 
@@ -48,19 +49,19 @@ func (store *MemoryStore) FindUserByEmail(email string) (models.User, error) {
 			return user, nil
 		}
 	}
-	return models.User{}, ErrNotFound
+	return models.User{}, repositories.ErrNotFound
 }
 
 /**
  * FindUserByID retrieves a user account by primary identifier.
  */
-func (store *MemoryStore) FindUserByID(userID int64) (models.User, error) {
+func (store *Store) FindUserByID(userID int64) (models.User, error) {
 	store.mu.RLock()
 	defer store.mu.RUnlock()
 
 	user, exists := store.users[userID]
 	if !exists {
-		return models.User{}, ErrNotFound
+		return models.User{}, repositories.ErrNotFound
 	}
 	return user, nil
 }

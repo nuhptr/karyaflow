@@ -1,19 +1,18 @@
-package repositories
+package mongodb
 
 import (
 	"errors"
 	"time"
 
 	"github.com/nuhptr/karyaflow/backend/internal/models"
+	"github.com/nuhptr/karyaflow/backend/internal/repositories"
 	"go.mongodb.org/mongo-driver/v2/bson"
 	"go.mongodb.org/mongo-driver/v2/mongo"
 	"go.mongodb.org/mongo-driver/v2/mongo/options"
 )
 
-/**
- * ListCompaniesByOwner returns all companies owned by ownerID ordered by _id.
- */
-func (store *MongoStore) ListCompaniesByOwner(ownerID int64) []models.Company {
+/** ListCompaniesByOwner returns all companies owned by ownerID ordered by _id. */
+func (store *Store) ListCompaniesByOwner(ownerID int64) []models.Company {
 	ctx, cancel := store.queryContext()
 	defer cancel()
 
@@ -32,10 +31,8 @@ func (store *MongoStore) ListCompaniesByOwner(ownerID int64) []models.Company {
 	return result
 }
 
-/**
- * FindCompanyByID retrieves a company document from MongoDB by int64 _id.
- */
-func (store *MongoStore) FindCompanyByID(companyID int64) (models.Company, error) {
+/** FindCompanyByID retrieves a company document from MongoDB by int64 _id. */
+func (store *Store) FindCompanyByID(companyID int64) (models.Company, error) {
 	ctx, cancel := store.queryContext()
 	defer cancel()
 
@@ -43,15 +40,13 @@ func (store *MongoStore) FindCompanyByID(companyID int64) (models.Company, error
 	var company models.Company
 	err := store.collection("companies").FindOne(ctx, filter).Decode(&company)
 	if errors.Is(err, mongo.ErrNoDocuments) {
-		return models.Company{}, ErrNotFound
+		return models.Company{}, repositories.ErrNotFound
 	}
 	return company, err
 }
 
-/**
- * CreateCompany inserts a new company document with an auto-incremented ID.
- */
-func (store *MongoStore) CreateCompany(company models.Company) (models.Company, error) {
+/** CreateCompany inserts a new company document with an auto-incremented ID. */
+func (store *Store) CreateCompany(company models.Company) (models.Company, error) {
 	ctx, cancel := store.queryContext()
 	defer cancel()
 
@@ -70,10 +65,8 @@ func (store *MongoStore) CreateCompany(company models.Company) (models.Company, 
 	return company, nil
 }
 
-/**
- * UpdateCompany updates mutable company fields and returns the updated document.
- */
-func (store *MongoStore) UpdateCompany(company models.Company) (models.Company, error) {
+/** UpdateCompany updates mutable company fields and returns the updated document. */
+func (store *Store) UpdateCompany(company models.Company) (models.Company, error) {
 	ctx, cancel := store.queryContext()
 	defer cancel()
 
@@ -88,15 +81,13 @@ func (store *MongoStore) UpdateCompany(company models.Company) (models.Company, 
 	var updated models.Company
 	err := store.collection("companies").FindOneAndUpdate(ctx, filter, update, opts).Decode(&updated)
 	if errors.Is(err, mongo.ErrNoDocuments) {
-		return models.Company{}, ErrNotFound
+		return models.Company{}, repositories.ErrNotFound
 	}
 	return updated, err
 }
 
-/**
- * DeleteCompany removes a company document by _id from MongoDB.
- */
-func (store *MongoStore) DeleteCompany(companyID int64) error {
+/** DeleteCompany removes a company document by _id from MongoDB. */
+func (store *Store) DeleteCompany(companyID int64) error {
 	ctx, cancel := store.queryContext()
 	defer cancel()
 
@@ -106,7 +97,7 @@ func (store *MongoStore) DeleteCompany(companyID int64) error {
 		return err
 	}
 	if res.DeletedCount == 0 {
-		return ErrNotFound
+		return repositories.ErrNotFound
 	}
 	return nil
 }

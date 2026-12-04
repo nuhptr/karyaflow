@@ -1,4 +1,4 @@
-package repositories
+package mongodb
 
 import (
 	"context"
@@ -13,26 +13,27 @@ import (
 
 const defaultQueryTimeout = 10 * time.Second
 
+/** counterDoc tracks atomic int64 sequences per MongoDB collection. */
 type counterDoc struct {
 	ID  string `bson:"_id"`
 	Seq int64  `bson:"seq"`
 }
 
 /**
- * MongoStore implements all KaryaFlow repository interfaces backed by
- * MongoDB Atlas using parameterized BSON filters and atomic ID sequences.
+ * Store implements all KaryaFlow repository interfaces backed by MongoDB Atlas
+ * using parameterized BSON filters and atomic ID sequences.
  */
-type MongoStore struct {
+type Store struct {
 	client   *mongo.Client
 	database *mongo.Database
 	timeout  time.Duration
 }
 
 /**
- * NewMongoStore connects to MongoDB Atlas, verifies connectivity with a ping,
+ * NewStore connects to MongoDB Atlas, verifies connectivity with a ping,
  * and ensures required unique indexes exist before returning the store.
  */
-func NewMongoStore(ctx context.Context, uri, dbName string) (*MongoStore, error) {
+func NewStore(ctx context.Context, uri, dbName string) (*Store, error) {
 	clientOpts := options.Client().ApplyURI(uri)
 	client, err := mongo.Connect(clientOpts)
 	if err != nil {
@@ -43,7 +44,7 @@ func NewMongoStore(ctx context.Context, uri, dbName string) (*MongoStore, error)
 		return nil, fmt.Errorf("ping mongo: %w", err)
 	}
 
-	store := &MongoStore{
+	store := &Store{
 		client:   client,
 		database: client.Database(dbName),
 		timeout:  defaultQueryTimeout,
@@ -55,31 +56,23 @@ func NewMongoStore(ctx context.Context, uri, dbName string) (*MongoStore, error)
 	return store, nil
 }
 
-/**
- * Close gracefully disconnects the underlying MongoDB client during shutdown.
- */
-func (store *MongoStore) Close(ctx context.Context) error {
+/** Close gracefully disconnects the underlying MongoDB client during shutdown. */
+func (store *Store) Close(ctx context.Context) error {
 	return store.client.Disconnect(ctx)
 }
 
-/**
- * queryContext creates a bounded timeout context for individual DB operations.
- */
-func (store *MongoStore) queryContext() (context.Context, context.CancelFunc) {
+/** queryContext creates a bounded timeout context for individual DB operations. */
+func (store *Store) queryContext() (context.Context, context.CancelFunc) {
 	return context.WithTimeout(context.Background(), store.timeout)
 }
 
-/**
- * collection returns a handle to the named MongoDB collection.
- */
-func (store *MongoStore) collection(name string) *mongo.Collection {
+/** collection returns a handle to the named MongoDB collection. */
+func (store *Store) collection(name string) *mongo.Collection {
 	return store.database.Collection(name)
 }
 
-/**
- * ensureIndexes creates a unique index on users.email to prevent duplicate accounts.
- */
-func (store *MongoStore) ensureIndexes(ctx context.Context) error {
+/** ensureIndexes creates a unique index on users.email to prevent duplicate accounts. */
+func (store *Store) ensureIndexes(ctx context.Context) error {
 	emailIndex := mongo.IndexModel{
 		Keys:    bson.D{{Key: "email", Value: 1}},
 		Options: options.Index().SetUnique(true),
@@ -92,7 +85,7 @@ func (store *MongoStore) ensureIndexes(ctx context.Context) error {
  * nextID atomically increments and returns an int64 sequence value for
  * the given collection name using the counters collection.
  */
-func (store *MongoStore) nextID(ctx context.Context, counterName string) (int64, error) {
+func (store *Store) nextID(ctx context.Context, counterName string) (int64, error) {
 	filter := bson.D{{Key: "_id", Value: counterName}}
 	update := bson.D{{Key: "$inc", Value: bson.D{{Key: "seq", Value: int64(1)}}}}
 	opts := options.FindOneAndUpdate().

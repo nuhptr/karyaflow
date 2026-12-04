@@ -4,7 +4,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/nuhptr/karyaflow/backend/internal/controllers"
 	"github.com/nuhptr/karyaflow/backend/internal/middleware"
-	"github.com/nuhptr/karyaflow/backend/internal/services"
+	"github.com/nuhptr/karyaflow/backend/internal/services/security"
 )
 
 /**
@@ -26,7 +26,7 @@ type Handlers struct {
 type Options struct {
 	CORSOrigin string
 	RateLimit  *middleware.RateLimiter
-	Tokens     services.TokenService
+	Tokens     security.TokenService
 }
 
 /**
@@ -38,11 +38,13 @@ func NewRouter(handlers Handlers, opts Options) *gin.Engine {
 	engine.Use(gin.Recovery())
 	engine.Use(middleware.SecurityHeaders())
 	engine.Use(middleware.CORS(opts.CORSOrigin))
+
 	if opts.RateLimit != nil {
 		engine.Use(opts.RateLimit.Middleware())
 	}
 
 	api := engine.Group("/api/v1")
+
 	api.GET("/health", handlers.Health.Check)
 	api.POST("/auth/register", handlers.Auth.Register)
 	api.POST("/auth/login", handlers.Auth.Login)

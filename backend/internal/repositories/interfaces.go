@@ -13,7 +13,7 @@ var (
 
 /**
  * Store aggregates all domain repository contracts so the composition root
- * can substitute MemoryStore or MongoStore interchangeably (LSP/DIP).
+ * can substitute memory.Store or mongodb.Store interchangeably (LSP/DIP).
  */
 type Store interface {
 	UserRepository

@@ -1,19 +1,18 @@
-package repositories
+package mongodb
 
 import (
 	"errors"
 	"time"
 
 	"github.com/nuhptr/karyaflow/backend/internal/models"
+	"github.com/nuhptr/karyaflow/backend/internal/repositories"
 	"go.mongodb.org/mongo-driver/v2/bson"
 	"go.mongodb.org/mongo-driver/v2/mongo"
 	"go.mongodb.org/mongo-driver/v2/mongo/options"
 )
 
-/**
- * ListRolesByCompany returns all roles for companyID sorted ascending by _id.
- */
-func (store *MongoStore) ListRolesByCompany(companyID int64) []models.Role {
+/** ListRolesByCompany returns all roles for companyID sorted ascending by _id. */
+func (store *Store) ListRolesByCompany(companyID int64) []models.Role {
 	ctx, cancel := store.queryContext()
 	defer cancel()
 
@@ -32,10 +31,8 @@ func (store *MongoStore) ListRolesByCompany(companyID int64) []models.Role {
 	return result
 }
 
-/**
- * FindRoleByID retrieves a role document from MongoDB by its int64 _id.
- */
-func (store *MongoStore) FindRoleByID(roleID int64) (models.Role, error) {
+/** FindRoleByID retrieves a role document from MongoDB by its int64 _id. */
+func (store *Store) FindRoleByID(roleID int64) (models.Role, error) {
 	ctx, cancel := store.queryContext()
 	defer cancel()
 
@@ -43,15 +40,13 @@ func (store *MongoStore) FindRoleByID(roleID int64) (models.Role, error) {
 	var role models.Role
 	err := store.collection("roles").FindOne(ctx, filter).Decode(&role)
 	if errors.Is(err, mongo.ErrNoDocuments) {
-		return models.Role{}, ErrNotFound
+		return models.Role{}, repositories.ErrNotFound
 	}
 	return role, err
 }
 
-/**
- * CreateRole inserts a new role document with an auto-incremented ID.
- */
-func (store *MongoStore) CreateRole(role models.Role) (models.Role, error) {
+/** CreateRole inserts a new role document with an auto-incremented ID. */
+func (store *Store) CreateRole(role models.Role) (models.Role, error) {
 	ctx, cancel := store.queryContext()
 	defer cancel()
 
@@ -70,10 +65,8 @@ func (store *MongoStore) CreateRole(role models.Role) (models.Role, error) {
 	return role, nil
 }
 
-/**
- * UpdateRole updates mutable role fields and returns the updated document.
- */
-func (store *MongoStore) UpdateRole(role models.Role) (models.Role, error) {
+/** UpdateRole updates mutable role fields and returns the updated document. */
+func (store *Store) UpdateRole(role models.Role) (models.Role, error) {
 	ctx, cancel := store.queryContext()
 	defer cancel()
 
@@ -87,15 +80,13 @@ func (store *MongoStore) UpdateRole(role models.Role) (models.Role, error) {
 	var updated models.Role
 	err := store.collection("roles").FindOneAndUpdate(ctx, filter, update, opts).Decode(&updated)
 	if errors.Is(err, mongo.ErrNoDocuments) {
-		return models.Role{}, ErrNotFound
+		return models.Role{}, repositories.ErrNotFound
 	}
 	return updated, err
 }
 
-/**
- * DeleteRole removes a role document by _id from MongoDB.
- */
-func (store *MongoStore) DeleteRole(roleID int64) error {
+/** DeleteRole removes a role document by _id from MongoDB. */
+func (store *Store) DeleteRole(roleID int64) error {
 	ctx, cancel := store.queryContext()
 	defer cancel()
 
@@ -105,7 +96,7 @@ func (store *MongoStore) DeleteRole(roleID int64) error {
 		return err
 	}
 	if res.DeletedCount == 0 {
-		return ErrNotFound
+		return repositories.ErrNotFound
 	}
 	return nil
 }

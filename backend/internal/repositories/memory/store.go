@@ -1,4 +1,4 @@
-package repositories
+package memory
 
 import (
 	"os"
@@ -7,8 +7,10 @@ import (
 	"github.com/nuhptr/karyaflow/backend/internal/models"
 )
 
-/** MemoryStore is a thread-safe in-memory repository fallback with optional JSON persistence. */
-type MemoryStore struct {
+/**
+ * Store is a thread-safe in-memory repository fallback with optional JSON persistence.
+ */
+type Store struct {
 	mu               sync.RWMutex
 	filePath         string
 	seq              int64
@@ -20,9 +22,11 @@ type MemoryStore struct {
 	employees        map[int64]models.Employee
 }
 
-/** NewMemoryStore initializes a MemoryStore and restores any existing JSON snapshot. */
-func NewMemoryStore(filePath string) (*MemoryStore, error) {
-	store := &MemoryStore{
+/**
+ * NewStore initializes an in-memory Store and restores any existing JSON snapshot.
+ */
+func NewStore(filePath string) (*Store, error) {
+	store := &Store{
 		filePath:         filePath,
 		users:            make(map[int64]models.User),
 		companies:        make(map[int64]models.Company),
@@ -39,8 +43,10 @@ func NewMemoryStore(filePath string) (*MemoryStore, error) {
 	return store, nil
 }
 
-/** nextID increments and returns the next unique integer identifier. */
-func (store *MemoryStore) nextID() int64 {
+/**
+ * nextID increments and returns the next unique integer identifier.
+ */
+func (store *Store) nextID() int64 {
 	store.seq++
 	return store.seq
 }

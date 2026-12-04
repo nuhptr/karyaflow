@@ -1,11 +1,11 @@
-package services_test
+package security_test
 
 import (
 	"strings"
 	"testing"
 	"time"
 
-	"github.com/nuhptr/karyaflow/backend/internal/services"
+	"github.com/nuhptr/karyaflow/backend/internal/services/security"
 )
 
 /**
@@ -13,7 +13,7 @@ import (
  * rejection of wrong passwords or malformed hash strings.
  */
 func TestPBKDF2Hasher(testCtx *testing.T) {
-	hasher := services.NewPBKDF2Hasher()
+	hasher := security.NewPBKDF2Hasher()
 
 	firstHash, err := hasher.Hash("StrongPass123!")
 	if err != nil {
@@ -42,7 +42,7 @@ func TestPBKDF2Hasher(testCtx *testing.T) {
  * tampering rejection, cross-secret rejection, and logout revocation.
  */
 func TestJWTServiceSignVerifyTamperAndRevoke(testCtx *testing.T) {
-	jwtSvc := services.NewJWTService("super-secret-test-key", time.Hour)
+	jwtSvc := security.NewJWTService("super-secret-test-key", time.Hour)
 
 	token, err := jwtSvc.Generate(42)
 	if err != nil {
@@ -59,7 +59,7 @@ func TestJWTServiceSignVerifyTamperAndRevoke(testCtx *testing.T) {
 		testCtx.Fatal("expected tampered token to be rejected")
 	}
 
-	otherSvc := services.NewJWTService("different-secret", time.Hour)
+	otherSvc := security.NewJWTService("different-secret", time.Hour)
 	if _, err := otherSvc.Verify(token); err == nil {
 		testCtx.Fatal("expected token signed with different secret to be rejected")
 	}
@@ -74,7 +74,7 @@ func TestJWTServiceSignVerifyTamperAndRevoke(testCtx *testing.T) {
  * TestJWTServiceExpiration verifies that expired JWT tokens are rejected.
  */
 func TestJWTServiceExpiration(testCtx *testing.T) {
-	jwtSvc := services.NewJWTService("exp-secret", -time.Second)
+	jwtSvc := security.NewJWTService("exp-secret", -time.Second)
 	token, err := jwtSvc.Generate(7)
 	if err != nil {
 		testCtx.Fatalf("generate failed: %v", err)

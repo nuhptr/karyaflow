@@ -1,16 +1,17 @@
-package repositories
+package memory
 
 import (
 	"sort"
 	"time"
 
 	"github.com/nuhptr/karyaflow/backend/internal/models"
+	"github.com/nuhptr/karyaflow/backend/internal/repositories"
 )
 
 /**
  * ListRolesByCompany returns all roles belonging to companyID sorted by ID.
  */
-func (store *MemoryStore) ListRolesByCompany(companyID int64) []models.Role {
+func (store *Store) ListRolesByCompany(companyID int64) []models.Role {
 	store.mu.RLock()
 	defer store.mu.RUnlock()
 
@@ -29,13 +30,13 @@ func (store *MemoryStore) ListRolesByCompany(companyID int64) []models.Role {
 /**
  * FindRoleByID retrieves a single role by its unique identifier.
  */
-func (store *MemoryStore) FindRoleByID(roleID int64) (models.Role, error) {
+func (store *Store) FindRoleByID(roleID int64) (models.Role, error) {
 	store.mu.RLock()
 	defer store.mu.RUnlock()
 
 	role, exists := store.roles[roleID]
 	if !exists {
-		return models.Role{}, ErrNotFound
+		return models.Role{}, repositories.ErrNotFound
 	}
 	return role, nil
 }
@@ -43,7 +44,7 @@ func (store *MemoryStore) FindRoleByID(roleID int64) (models.Role, error) {
 /**
  * CreateRole inserts a new role record with generated ID and timestamps.
  */
-func (store *MemoryStore) CreateRole(role models.Role) (models.Role, error) {
+func (store *Store) CreateRole(role models.Role) (models.Role, error) {
 	store.mu.Lock()
 	defer store.mu.Unlock()
 
@@ -63,13 +64,13 @@ func (store *MemoryStore) CreateRole(role models.Role) (models.Role, error) {
 /**
  * UpdateRole modifies an existing role while preserving company ownership.
  */
-func (store *MemoryStore) UpdateRole(role models.Role) (models.Role, error) {
+func (store *Store) UpdateRole(role models.Role) (models.Role, error) {
 	store.mu.Lock()
 	defer store.mu.Unlock()
 
 	existing, exists := store.roles[role.ID]
 	if !exists {
-		return models.Role{}, ErrNotFound
+		return models.Role{}, repositories.ErrNotFound
 	}
 	role.CompanyID = existing.CompanyID
 	role.CreatedAt = existing.CreatedAt
@@ -86,13 +87,13 @@ func (store *MemoryStore) UpdateRole(role models.Role) (models.Role, error) {
 /**
  * DeleteRole removes a role by ID from the in-memory store.
  */
-func (store *MemoryStore) DeleteRole(roleID int64) error {
+func (store *Store) DeleteRole(roleID int64) error {
 	store.mu.Lock()
 	defer store.mu.Unlock()
 
 	existing, exists := store.roles[roleID]
 	if !exists {
-		return ErrNotFound
+		return repositories.ErrNotFound
 	}
 	delete(store.roles, roleID)
 	if err := store.persistLocked(); err != nil {

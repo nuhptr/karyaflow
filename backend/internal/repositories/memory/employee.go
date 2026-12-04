@@ -1,16 +1,17 @@
-package repositories
+package memory
 
 import (
 	"sort"
 	"time"
 
 	"github.com/nuhptr/karyaflow/backend/internal/models"
+	"github.com/nuhptr/karyaflow/backend/internal/repositories"
 )
 
 /**
  * ListEmployeesByCompany returns all employees in companyID sorted by ID.
  */
-func (store *MemoryStore) ListEmployeesByCompany(companyID int64) []models.Employee {
+func (store *Store) ListEmployeesByCompany(companyID int64) []models.Employee {
 	store.mu.RLock()
 	defer store.mu.RUnlock()
 
@@ -29,13 +30,13 @@ func (store *MemoryStore) ListEmployeesByCompany(companyID int64) []models.Emplo
 /**
  * FindEmployeeByID retrieves a single employee by primary identifier.
  */
-func (store *MemoryStore) FindEmployeeByID(empID int64) (models.Employee, error) {
+func (store *Store) FindEmployeeByID(empID int64) (models.Employee, error) {
 	store.mu.RLock()
 	defer store.mu.RUnlock()
 
 	employee, exists := store.employees[empID]
 	if !exists {
-		return models.Employee{}, ErrNotFound
+		return models.Employee{}, repositories.ErrNotFound
 	}
 	return employee, nil
 }
@@ -43,7 +44,7 @@ func (store *MemoryStore) FindEmployeeByID(empID int64) (models.Employee, error)
 /**
  * CreateEmployee inserts a new employee record with generated ID and timestamps.
  */
-func (store *MemoryStore) CreateEmployee(employee models.Employee) (models.Employee, error) {
+func (store *Store) CreateEmployee(employee models.Employee) (models.Employee, error) {
 	store.mu.Lock()
 	defer store.mu.Unlock()
 
@@ -63,13 +64,13 @@ func (store *MemoryStore) CreateEmployee(employee models.Employee) (models.Emplo
 /**
  * UpdateEmployee modifies an existing employee while preserving company ownership.
  */
-func (store *MemoryStore) UpdateEmployee(employee models.Employee) (models.Employee, error) {
+func (store *Store) UpdateEmployee(employee models.Employee) (models.Employee, error) {
 	store.mu.Lock()
 	defer store.mu.Unlock()
 
 	existing, exists := store.employees[employee.ID]
 	if !exists {
-		return models.Employee{}, ErrNotFound
+		return models.Employee{}, repositories.ErrNotFound
 	}
 	employee.CompanyID = existing.CompanyID
 	employee.CreatedAt = existing.CreatedAt
@@ -86,13 +87,13 @@ func (store *MemoryStore) UpdateEmployee(employee models.Employee) (models.Emplo
 /**
  * DeleteEmployee removes an employee by ID from the in-memory store.
  */
-func (store *MemoryStore) DeleteEmployee(empID int64) error {
+func (store *Store) DeleteEmployee(empID int64) error {
 	store.mu.Lock()
 	defer store.mu.Unlock()
 
 	existing, exists := store.employees[empID]
 	if !exists {
-		return ErrNotFound
+		return repositories.ErrNotFound
 	}
 	delete(store.employees, empID)
 	if err := store.persistLocked(); err != nil {

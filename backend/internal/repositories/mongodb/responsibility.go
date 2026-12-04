@@ -1,19 +1,18 @@
-package repositories
+package mongodb
 
 import (
 	"errors"
 	"time"
 
 	"github.com/nuhptr/karyaflow/backend/internal/models"
+	"github.com/nuhptr/karyaflow/backend/internal/repositories"
 	"go.mongodb.org/mongo-driver/v2/bson"
 	"go.mongodb.org/mongo-driver/v2/mongo"
 	"go.mongodb.org/mongo-driver/v2/mongo/options"
 )
 
-/**
- * ListResponsibilitiesByRole returns all duties for roleID sorted by _id.
- */
-func (store *MongoStore) ListResponsibilitiesByRole(roleID int64) []models.Responsibility {
+/** ListResponsibilitiesByRole returns all duties for roleID sorted by _id. */
+func (store *Store) ListResponsibilitiesByRole(roleID int64) []models.Responsibility {
 	ctx, cancel := store.queryContext()
 	defer cancel()
 
@@ -32,10 +31,8 @@ func (store *MongoStore) ListResponsibilitiesByRole(roleID int64) []models.Respo
 	return result
 }
 
-/**
- * FindResponsibilityByID retrieves a responsibility document by int64 _id.
- */
-func (store *MongoStore) FindResponsibilityByID(respID int64) (models.Responsibility, error) {
+/** FindResponsibilityByID retrieves a responsibility document by int64 _id. */
+func (store *Store) FindResponsibilityByID(respID int64) (models.Responsibility, error) {
 	ctx, cancel := store.queryContext()
 	defer cancel()
 
@@ -43,15 +40,13 @@ func (store *MongoStore) FindResponsibilityByID(respID int64) (models.Responsibi
 	var resp models.Responsibility
 	err := store.collection("responsibilities").FindOne(ctx, filter).Decode(&resp)
 	if errors.Is(err, mongo.ErrNoDocuments) {
-		return models.Responsibility{}, ErrNotFound
+		return models.Responsibility{}, repositories.ErrNotFound
 	}
 	return resp, err
 }
 
-/**
- * CreateResponsibility inserts a new responsibility document for a role.
- */
-func (store *MongoStore) CreateResponsibility(resp models.Responsibility) (models.Responsibility, error) {
+/** CreateResponsibility inserts a new responsibility document for a role. */
+func (store *Store) CreateResponsibility(resp models.Responsibility) (models.Responsibility, error) {
 	ctx, cancel := store.queryContext()
 	defer cancel()
 
@@ -68,10 +63,8 @@ func (store *MongoStore) CreateResponsibility(resp models.Responsibility) (model
 	return resp, nil
 }
 
-/**
- * DeleteResponsibility removes a responsibility document by _id from MongoDB.
- */
-func (store *MongoStore) DeleteResponsibility(respID int64) error {
+/** DeleteResponsibility removes a responsibility document by _id from MongoDB. */
+func (store *Store) DeleteResponsibility(respID int64) error {
 	ctx, cancel := store.queryContext()
 	defer cancel()
 
@@ -81,7 +74,7 @@ func (store *MongoStore) DeleteResponsibility(respID int64) error {
 		return err
 	}
 	if res.DeletedCount == 0 {
-		return ErrNotFound
+		return repositories.ErrNotFound
 	}
 	return nil
 }

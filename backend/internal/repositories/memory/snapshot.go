@@ -1,4 +1,4 @@
-package repositories
+package memory
 
 import (
 	"encoding/json"
@@ -8,11 +8,13 @@ import (
 	"github.com/nuhptr/karyaflow/backend/internal/models"
 )
 
+/** storedUser wraps models.User to serialize PasswordHash into disk snapshots. */
 type storedUser struct {
 	models.User
 	PasswordHash string `json:"password_hash"`
 }
 
+/** storeSnapshot represents the complete serializable state of the memory Store. */
 type storeSnapshot struct {
 	Seq              int64                           `json:"seq"`
 	Users            map[int64]storedUser            `json:"users"`
@@ -24,7 +26,7 @@ type storeSnapshot struct {
 }
 
 /** load reads and hydrates the in-memory maps from the JSON snapshot file. */
-func (store *MemoryStore) load() error {
+func (store *Store) load() error {
 	raw, err := os.ReadFile(store.filePath)
 	if err != nil {
 		return err
@@ -55,7 +57,7 @@ func copyMap[Key comparable, Value any](src, dst map[Key]Value) {
 }
 
 /** persistLocked writes the store state atomically to disk; caller holds mu. */
-func (store *MemoryStore) persistLocked() error {
+func (store *Store) persistLocked() error {
 	if store.filePath == "" {
 		return nil
 	}

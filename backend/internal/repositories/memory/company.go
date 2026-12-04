@@ -1,16 +1,17 @@
-package repositories
+package memory
 
 import (
 	"sort"
 	"time"
 
 	"github.com/nuhptr/karyaflow/backend/internal/models"
+	"github.com/nuhptr/karyaflow/backend/internal/repositories"
 )
 
 /**
  * ListCompaniesByOwner returns all companies owned by ownerID sorted by ID.
  */
-func (store *MemoryStore) ListCompaniesByOwner(ownerID int64) []models.Company {
+func (store *Store) ListCompaniesByOwner(ownerID int64) []models.Company {
 	store.mu.RLock()
 	defer store.mu.RUnlock()
 
@@ -29,13 +30,13 @@ func (store *MemoryStore) ListCompaniesByOwner(ownerID int64) []models.Company {
 /**
  * FindCompanyByID retrieves a single company by its unique identifier.
  */
-func (store *MemoryStore) FindCompanyByID(companyID int64) (models.Company, error) {
+func (store *Store) FindCompanyByID(companyID int64) (models.Company, error) {
 	store.mu.RLock()
 	defer store.mu.RUnlock()
 
 	company, exists := store.companies[companyID]
 	if !exists {
-		return models.Company{}, ErrNotFound
+		return models.Company{}, repositories.ErrNotFound
 	}
 	return company, nil
 }
@@ -43,7 +44,7 @@ func (store *MemoryStore) FindCompanyByID(companyID int64) (models.Company, erro
 /**
  * CreateCompany inserts a new company record with generated ID and timestamps.
  */
-func (store *MemoryStore) CreateCompany(company models.Company) (models.Company, error) {
+func (store *Store) CreateCompany(company models.Company) (models.Company, error) {
 	store.mu.Lock()
 	defer store.mu.Unlock()
 
@@ -63,13 +64,13 @@ func (store *MemoryStore) CreateCompany(company models.Company) (models.Company,
 /**
  * UpdateCompany modifies an existing company while preserving immutable metadata.
  */
-func (store *MemoryStore) UpdateCompany(company models.Company) (models.Company, error) {
+func (store *Store) UpdateCompany(company models.Company) (models.Company, error) {
 	store.mu.Lock()
 	defer store.mu.Unlock()
 
 	existing, exists := store.companies[company.ID]
 	if !exists {
-		return models.Company{}, ErrNotFound
+		return models.Company{}, repositories.ErrNotFound
 	}
 	company.OwnerID = existing.OwnerID
 	company.CreatedAt = existing.CreatedAt
@@ -86,13 +87,13 @@ func (store *MemoryStore) UpdateCompany(company models.Company) (models.Company,
 /**
  * DeleteCompany removes a company by ID from the in-memory store.
  */
-func (store *MemoryStore) DeleteCompany(companyID int64) error {
+func (store *Store) DeleteCompany(companyID int64) error {
 	store.mu.Lock()
 	defer store.mu.Unlock()
 
 	existing, exists := store.companies[companyID]
 	if !exists {
-		return ErrNotFound
+		return repositories.ErrNotFound
 	}
 	delete(store.companies, companyID)
 	if err := store.persistLocked(); err != nil {

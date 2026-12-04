@@ -5,6 +5,7 @@ import (
 
 	"github.com/nuhptr/karyaflow/backend/internal/models"
 	"github.com/nuhptr/karyaflow/backend/internal/repositories"
+	"github.com/nuhptr/karyaflow/backend/internal/services/security"
 )
 
 /**
@@ -13,8 +14,8 @@ import (
  */
 type AuthService struct {
 	users  repositories.UserRepository
-	hasher PasswordHasher
-	tokens TokenService
+	hasher security.PasswordHasher
+	tokens security.TokenService
 }
 
 /**
@@ -22,8 +23,8 @@ type AuthService struct {
  */
 func NewAuthService(
 	users repositories.UserRepository,
-	hasher PasswordHasher,
-	tokens TokenService,
+	hasher security.PasswordHasher,
+	tokens security.TokenService,
 ) *AuthService {
 	return &AuthService{users: users, hasher: hasher, tokens: tokens}
 }

@@ -1,4 +1,4 @@
-package repositories
+package mongodb
 
 import (
 	"errors"
@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/nuhptr/karyaflow/backend/internal/models"
+	"github.com/nuhptr/karyaflow/backend/internal/repositories"
 	"go.mongodb.org/mongo-driver/v2/bson"
 	"go.mongodb.org/mongo-driver/v2/mongo"
 )
@@ -14,7 +15,7 @@ import (
  * CreateUser inserts a new user document in MongoDB after generating a
  * sequence ID and normalizing the email address.
  */
-func (store *MongoStore) CreateUser(user models.User) (models.User, error) {
+func (store *Store) CreateUser(user models.User) (models.User, error) {
 	ctx, cancel := store.queryContext()
 	defer cancel()
 
@@ -31,7 +32,7 @@ func (store *MongoStore) CreateUser(user models.User) (models.User, error) {
 
 	if _, err := store.collection("users").InsertOne(ctx, user); err != nil {
 		if mongo.IsDuplicateKeyError(err) {
-			return models.User{}, ErrConflict
+			return models.User{}, repositories.ErrConflict
 		}
 		return models.User{}, err
 	}
@@ -42,7 +43,7 @@ func (store *MongoStore) CreateUser(user models.User) (models.User, error) {
  * FindUserByEmail queries the users collection by normalized email address
  * using a parameterized BSON filter.
  */
-func (store *MongoStore) FindUserByEmail(email string) (models.User, error) {
+func (store *Store) FindUserByEmail(email string) (models.User, error) {
 	ctx, cancel := store.queryContext()
 	defer cancel()
 
@@ -52,7 +53,7 @@ func (store *MongoStore) FindUserByEmail(email string) (models.User, error) {
 	var user models.User
 	err := store.collection("users").FindOne(ctx, filter).Decode(&user)
 	if errors.Is(err, mongo.ErrNoDocuments) {
-		return models.User{}, ErrNotFound
+		return models.User{}, repositories.ErrNotFound
 	}
 	return user, err
 }
@@ -60,7 +61,7 @@ func (store *MongoStore) FindUserByEmail(email string) (models.User, error) {
 /**
  * FindUserByID retrieves a user document from MongoDB by its int64 _id.
  */
-func (store *MongoStore) FindUserByID(userID int64) (models.User, error) {
+func (store *Store) FindUserByID(userID int64) (models.User, error) {
 	ctx, cancel := store.queryContext()
 	defer cancel()
 
@@ -68,7 +69,7 @@ func (store *MongoStore) FindUserByID(userID int64) (models.User, error) {
 	var user models.User
 	err := store.collection("users").FindOne(ctx, filter).Decode(&user)
 	if errors.Is(err, mongo.ErrNoDocuments) {
-		return models.User{}, ErrNotFound
+		return models.User{}, repositories.ErrNotFound
 	}
 	return user, err
 }

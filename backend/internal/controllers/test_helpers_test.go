@@ -11,30 +11,31 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/nuhptr/karyaflow/backend/internal/controllers"
 	"github.com/nuhptr/karyaflow/backend/internal/middleware"
-	"github.com/nuhptr/karyaflow/backend/internal/repositories"
+	"github.com/nuhptr/karyaflow/backend/internal/repositories/memory"
 	"github.com/nuhptr/karyaflow/backend/internal/routes"
 	"github.com/nuhptr/karyaflow/backend/internal/services"
+	"github.com/nuhptr/karyaflow/backend/internal/services/security"
 )
 
 /**
- * newTestRouter wires a Gin test router backed by an isolated MemoryStore
+ * newTestRouter wires a Gin test router backed by an isolated memory.Store
  * so integration tests run fast with zero external database dependencies.
  */
 func newTestRouter(testCtx *testing.T) http.Handler {
 	testCtx.Helper()
 	gin.SetMode(gin.TestMode)
 
-	store, err := repositories.NewMemoryStore("")
+	store, err := memory.NewStore("")
 	if err != nil {
 		testCtx.Fatalf("store init: %v", err)
 	}
-	tokens := services.NewJWTService("test-jwt-secret", time.Hour)
+	tokens := security.NewJWTService("test-jwt-secret", time.Hour)
 	companySvc := services.NewCompanyService(store)
 	roleSvc := services.NewRoleService(store, store, companySvc)
 
 	return routes.NewRouter(routes.Handlers{
 		Health:         controllers.NewHealthController(),
-		Auth:           controllers.NewAuthController(services.NewAuthService(store, services.NewPBKDF2Hasher(), tokens)),
+		Auth:           controllers.NewAuthController(services.NewAuthService(store, security.NewPBKDF2Hasher(), tokens)),
 		Company:        controllers.NewCompanyController(companySvc),
 		Team:           controllers.NewTeamController(services.NewTeamService(store, companySvc)),
 		Role:           controllers.NewRoleController(roleSvc),

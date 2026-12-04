@@ -5,7 +5,7 @@ import (
 	"strings"
 
 	"github.com/gin-gonic/gin"
-	"github.com/nuhptr/karyaflow/backend/internal/services"
+	"github.com/nuhptr/karyaflow/backend/internal/services/security"
 	"github.com/nuhptr/karyaflow/backend/internal/views"
 )
 
@@ -18,7 +18,7 @@ const (
  * Auth verifies the Bearer JWT in the Authorization header and stores the
  * authenticated user ID and raw token in the Gin request context.
  */
-func Auth(tokens services.TokenService) gin.HandlerFunc {
+func Auth(tokens security.TokenService) gin.HandlerFunc {
 	return func(ginCtx *gin.Context) {
 		rawHeader := ginCtx.GetHeader("Authorization")
 		if !strings.HasPrefix(rawHeader, "Bearer ") {

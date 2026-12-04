@@ -15,19 +15,20 @@ import (
 	"github.com/nuhptr/karyaflow/backend/internal/controllers"
 	"github.com/nuhptr/karyaflow/backend/internal/middleware"
 	"github.com/nuhptr/karyaflow/backend/internal/repositories"
+	"github.com/nuhptr/karyaflow/backend/internal/repositories/memory"
+	"github.com/nuhptr/karyaflow/backend/internal/repositories/mongodb"
 	"github.com/nuhptr/karyaflow/backend/internal/routes"
 	"github.com/nuhptr/karyaflow/backend/internal/services"
+	"github.com/nuhptr/karyaflow/backend/internal/services/security"
 )
 
-/**
- * initStore selects MongoStore when MONGODB_URI is configured, or falls back
- * to MemoryStore for zero-dependency local development.
- */
+/** initStore selects mongodb.Store when MONGODB_URI is set, else memory.Store. */
 func initStore(cfg config.Config) (repositories.Store, func(context.Context), error) {
 	if cfg.MongoURI != "" {
 		initCtx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 		defer cancel()
-		mongoStore, err := repositories.NewMongoStore(initCtx, cfg.MongoURI, cfg.MongoDatabase)
+
+		mongoStore, err := mongodb.NewStore(initCtx, cfg.MongoURI, cfg.MongoDatabase)
 		if err != nil {
 			return nil, nil, err
 		}
@@ -39,8 +40,7 @@ func initStore(cfg config.Config) (repositories.Store, func(context.Context), er
 		}
 		return mongoStore, cleanup, nil
 	}
-
-	memStore, err := repositories.NewMemoryStore(cfg.DataFile)
+	memStore, err := memory.NewStore(cfg.DataFile)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -48,23 +48,19 @@ func initStore(cfg config.Config) (repositories.Store, func(context.Context), er
 	return memStore, func(context.Context) {}, nil
 }
 
-/**
- * main boots the KaryaFlow Gin HTTP server with dependency injection,
- * hardened timeouts, and graceful OS signal shutdown.
- */
+/** main boots the Gin HTTP server with DI, hardened timeouts, and graceful shutdown. */
 func main() {
 	if os.Getenv("GIN_MODE") == "" {
 		gin.SetMode(gin.ReleaseMode)
 	}
 	cfg := config.Load()
-
 	store, closeStore, err := initStore(cfg)
 	if err != nil {
 		log.Fatalf("failed to initialize repository store: %v", err)
 	}
+	hasher := security.NewPBKDF2Hasher()
+	tokens := security.NewJWTService(cfg.JWTSecret, 24*time.Hour)
 
-	hasher := services.NewPBKDF2Hasher()
-	tokens := services.NewJWTService(cfg.JWTSecret, 24*time.Hour)
 	companySvc := services.NewCompanyService(store)
 	roleSvc := services.NewRoleService(store, store, companySvc)
 

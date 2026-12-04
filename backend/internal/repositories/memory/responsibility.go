@@ -1,16 +1,17 @@
-package repositories
+package memory
 
 import (
 	"sort"
 	"time"
 
 	"github.com/nuhptr/karyaflow/backend/internal/models"
+	"github.com/nuhptr/karyaflow/backend/internal/repositories"
 )
 
 /**
  * ListResponsibilitiesByRole returns all duties assigned to roleID sorted by ID.
  */
-func (store *MemoryStore) ListResponsibilitiesByRole(roleID int64) []models.Responsibility {
+func (store *Store) ListResponsibilitiesByRole(roleID int64) []models.Responsibility {
 	store.mu.RLock()
 	defer store.mu.RUnlock()
 
@@ -29,13 +30,13 @@ func (store *MemoryStore) ListResponsibilitiesByRole(roleID int64) []models.Resp
 /**
  * FindResponsibilityByID retrieves a single responsibility by its identifier.
  */
-func (store *MemoryStore) FindResponsibilityByID(respID int64) (models.Responsibility, error) {
+func (store *Store) FindResponsibilityByID(respID int64) (models.Responsibility, error) {
 	store.mu.RLock()
 	defer store.mu.RUnlock()
 
 	resp, exists := store.responsibilities[respID]
 	if !exists {
-		return models.Responsibility{}, ErrNotFound
+		return models.Responsibility{}, repositories.ErrNotFound
 	}
 	return resp, nil
 }
@@ -43,7 +44,7 @@ func (store *MemoryStore) FindResponsibilityByID(respID int64) (models.Responsib
 /**
  * CreateResponsibility inserts a new responsibility record for a role.
  */
-func (store *MemoryStore) CreateResponsibility(resp models.Responsibility) (models.Responsibility, error) {
+func (store *Store) CreateResponsibility(resp models.Responsibility) (models.Responsibility, error) {
 	store.mu.Lock()
 	defer store.mu.Unlock()
 
@@ -61,13 +62,13 @@ func (store *MemoryStore) CreateResponsibility(resp models.Responsibility) (mode
 /**
  * DeleteResponsibility removes a responsibility by ID from the in-memory store.
  */
-func (store *MemoryStore) DeleteResponsibility(respID int64) error {
+func (store *Store) DeleteResponsibility(respID int64) error {
 	store.mu.Lock()
 	defer store.mu.Unlock()
 
 	existing, exists := store.responsibilities[respID]
 	if !exists {
-		return ErrNotFound
+		return repositories.ErrNotFound
 	}
 	delete(store.responsibilities, respID)
 	if err := store.persistLocked(); err != nil {

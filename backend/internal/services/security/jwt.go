@@ -1,4 +1,4 @@
-package services
+package security
 
 import (
 	"crypto/hmac"
@@ -12,6 +12,9 @@ import (
 	"time"
 )
 
+/** ErrInvalidToken is returned when a JWT fails signature, expiry, or revocation checks. */
+var ErrInvalidToken = errors.New("invalid or expired token")
+
 /** TokenService defines JWT issuance, verification, and logout revocation (DIP). */
 type TokenService interface {
 	Generate(userID int64) (string, error)
@@ -19,11 +22,13 @@ type TokenService interface {
 	Revoke(token string)
 }
 
+/** jwtHeader encodes the JOSE algorithm and token type metadata. */
 type jwtHeader struct {
 	Alg string `json:"alg"`
 	Typ string `json:"typ"`
 }
 
+/** jwtClaims holds the subject user identifier and token lifetime bounds. */
 type jwtClaims struct {
 	Sub int64 `json:"sub"`
 	Iat int64 `json:"iat"`
@@ -40,11 +45,7 @@ type JWTService struct {
 
 /** NewJWTService creates an HS256 JWTService configured with secret and TTL. */
 func NewJWTService(secret string, ttl time.Duration) *JWTService {
-	return &JWTService{
-		secret:  []byte(secret),
-		ttl:     ttl,
-		revoked: make(map[string]int64),
-	}
+	return &JWTService{secret: []byte(secret), ttl: ttl, revoked: make(map[string]int64)}
 }
 
 /** Generate mints a signed HS256 JWT encoding userID and expiration claims. */
@@ -64,23 +65,23 @@ func (svc *JWTService) Generate(userID int64) (string, error) {
 func (svc *JWTService) Verify(token string) (int64, error) {
 	parts := strings.Split(token, ".")
 	if svc.isRevoked(token) || len(parts) != 3 {
-		return 0, ErrUnauthorized
+		return 0, ErrInvalidToken
 	}
 	encoder := base64.RawURLEncoding
 	sig, err := encoder.DecodeString(parts[2])
 	if err != nil || subtle.ConstantTimeCompare(sig, svc.sign(parts[0]+"."+parts[1])) != 1 {
-		return 0, ErrUnauthorized
+		return 0, ErrInvalidToken
 	}
 	var hdr jwtHeader
 	if hdrBytes, err := encoder.DecodeString(parts[0]); err != nil || json.Unmarshal(hdrBytes, &hdr) != nil || hdr.Alg != "HS256" {
-		return 0, ErrUnauthorized
+		return 0, ErrInvalidToken
 	}
 	var claims jwtClaims
 	if clmBytes, err := encoder.DecodeString(parts[1]); err != nil || json.Unmarshal(clmBytes, &claims) != nil {
-		return 0, ErrUnauthorized
+		return 0, ErrInvalidToken
 	}
 	if claims.Sub <= 0 || time.Now().UTC().Unix() >= claims.Exp {
-		return 0, errors.Join(ErrUnauthorized, errors.New("token expired"))
+		return 0, errors.Join(ErrInvalidToken, errors.New("token expired"))
 	}
 	return claims.Sub, nil
 }
