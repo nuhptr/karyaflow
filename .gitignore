@@ -1,0 +1,22 @@
+# OS & Editor
+.DS_Store
+.vscode/
+.idea/
+
+# Environment
+.env
+.env.*
+!.env.example
+
+# Frontend (Nuxt / Bun)
+frontend/node_modules/
+frontend/.nuxt/
+frontend/.output/
+frontend/dist/
+frontend/.data/
+
+# Backend (Go)
+backend/bin/
+backend/server
+backend/data.json
+*.out
