@@ -3,6 +3,10 @@
 .vscode/
 .idea/
 
+# Monorepo (Bun / Turborepo)
+node_modules/
+.turbo/
+
 # Environment
 .env
 .env.*
