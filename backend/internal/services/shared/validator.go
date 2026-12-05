@@ -1,4 +1,4 @@
-package services
+package shared
 
 import (
 	"net/mail"
@@ -13,10 +13,10 @@ import (
 func ValidateRequired(value, field string, maxLen int) (string, error) {
 	trimmed := strings.TrimSpace(value)
 	if trimmed == "" {
-		return "", validationErrorf("%s is required", field)
+		return "", NewValidationErrorf("%s is required", field)
 	}
 	if utf8.RuneCountInString(trimmed) > maxLen {
-		return "", validationErrorf("%s must be at most %d characters", field, maxLen)
+		return "", NewValidationErrorf("%s must be at most %d characters", field, maxLen)
 	}
 	return trimmed, nil
 }
@@ -27,7 +27,7 @@ func ValidateRequired(value, field string, maxLen int) (string, error) {
 func ValidateOptional(value, field string, maxLen int) (string, error) {
 	trimmed := strings.TrimSpace(value)
 	if utf8.RuneCountInString(trimmed) > maxLen {
-		return "", validationErrorf("%s must be at most %d characters", field, maxLen)
+		return "", NewValidationErrorf("%s must be at most %d characters", field, maxLen)
 	}
 	return trimmed, nil
 }
@@ -38,11 +38,11 @@ func ValidateOptional(value, field string, maxLen int) (string, error) {
 func ValidateEmail(raw string) (string, error) {
 	email := strings.ToLower(strings.TrimSpace(raw))
 	if email == "" || len(email) > 254 {
-		return "", validationErr("valid email is required")
+		return "", NewValidationError("valid email is required")
 	}
 	addr, err := mail.ParseAddress(email)
 	if err != nil || addr.Address != email || !strings.Contains(email, ".") {
-		return "", validationErr("invalid email format")
+		return "", NewValidationError("invalid email format")
 	}
 	return email, nil
 }
@@ -53,10 +53,10 @@ func ValidateEmail(raw string) (string, error) {
 func ValidatePassword(password string) error {
 	runeCount := utf8.RuneCountInString(password)
 	if runeCount < 8 {
-		return validationErr("password must be at least 8 characters")
+		return NewValidationError("password must be at least 8 characters")
 	}
 	if runeCount > 128 {
-		return validationErr("password must be at most 128 characters")
+		return NewValidationError("password must be at most 128 characters")
 	}
 	return nil
 }
@@ -66,7 +66,7 @@ func ValidatePassword(password string) error {
  */
 func ValidatePositiveID(entityID int64, field string) error {
 	if entityID <= 0 {
-		return validationErrorf("%s must be a positive integer", field)
+		return NewValidationErrorf("%s must be a positive integer", field)
 	}
 	return nil
 }
@@ -80,7 +80,7 @@ func ValidateGender(raw string) (string, error) {
 		return "", nil
 	}
 	if gender != "MALE" && gender != "FEMALE" && gender != "OTHER" {
-		return "", validationErr("gender must be MALE, FEMALE, or OTHER")
+		return "", NewValidationError("gender must be MALE, FEMALE, or OTHER")
 	}
 	return gender, nil
 }
@@ -90,7 +90,7 @@ func ValidateGender(raw string) (string, error) {
  */
 func ValidateAge(age int) error {
 	if age < 0 || age > 120 {
-		return validationErr("age must be between 0 and 120")
+		return NewValidationError("age must be between 0 and 120")
 	}
 	return nil
 }

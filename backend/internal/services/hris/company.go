@@ -1,10 +1,11 @@
-package services
+package hris
 
 import (
 	"errors"
 
 	"github.com/nuhptr/karyaflow/backend/internal/models"
 	"github.com/nuhptr/karyaflow/backend/internal/repositories"
+	"github.com/nuhptr/karyaflow/backend/internal/services/shared"
 )
 
 /**
@@ -32,11 +33,11 @@ func (svc *CompanyService) List(ownerID int64) []models.Company {
  * Create validates company fields and persists a new company for ownerID.
  */
 func (svc *CompanyService) Create(ownerID int64, req models.CompanyRequest) (models.Company, error) {
-	name, err := ValidateRequired(req.Name, "name", 120)
+	name, err := shared.ValidateRequired(req.Name, "name", 120)
 	if err != nil {
 		return models.Company{}, err
 	}
-	logo, err := ValidateOptional(req.Logo, "logo", 500)
+	logo, err := shared.ValidateOptional(req.Logo, "logo", 500)
 	if err != nil {
 		return models.Company{}, err
 	}
@@ -52,11 +53,11 @@ func (svc *CompanyService) Update(ownerID, companyID int64, req models.CompanyRe
 	if err := svc.VerifyOwnership(ownerID, companyID); err != nil {
 		return models.Company{}, err
 	}
-	name, err := ValidateRequired(req.Name, "name", 120)
+	name, err := shared.ValidateRequired(req.Name, "name", 120)
 	if err != nil {
 		return models.Company{}, err
 	}
-	logo, err := ValidateOptional(req.Logo, "logo", 500)
+	logo, err := shared.ValidateOptional(req.Logo, "logo", 500)
 	if err != nil {
 		return models.Company{}, err
 	}
@@ -82,12 +83,12 @@ func (svc *CompanyService) VerifyOwnership(ownerID, companyID int64) error {
 	company, err := svc.companies.FindCompanyByID(companyID)
 	if err != nil {
 		if errors.Is(err, repositories.ErrNotFound) {
-			return ErrNotFound
+			return shared.ErrNotFound
 		}
 		return err
 	}
 	if company.OwnerID != ownerID {
-		return ErrForbidden
+		return shared.ErrForbidden
 	}
 	return nil
 }

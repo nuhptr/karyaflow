@@ -1,10 +1,11 @@
-package services
+package hris
 
 import (
 	"errors"
 
 	"github.com/nuhptr/karyaflow/backend/internal/models"
 	"github.com/nuhptr/karyaflow/backend/internal/repositories"
+	"github.com/nuhptr/karyaflow/backend/internal/services/shared"
 )
 
 /**
@@ -26,7 +27,7 @@ func NewTeamService(teams repositories.TeamRepository, companies *CompanyService
  * List returns all teams under companyID after verifying caller ownership.
  */
 func (svc *TeamService) List(ownerID, companyID int64) ([]models.Team, error) {
-	if err := ValidatePositiveID(companyID, "company_id"); err != nil {
+	if err := shared.ValidatePositiveID(companyID, "company_id"); err != nil {
 		return nil, err
 	}
 	if err := svc.companies.VerifyOwnership(ownerID, companyID); err != nil {
@@ -39,17 +40,17 @@ func (svc *TeamService) List(ownerID, companyID int64) ([]models.Team, error) {
  * Create validates team fields, checks company ownership, and creates a team.
  */
 func (svc *TeamService) Create(ownerID int64, req models.TeamRequest) (models.Team, error) {
-	if err := ValidatePositiveID(req.CompanyID, "company_id"); err != nil {
+	if err := shared.ValidatePositiveID(req.CompanyID, "company_id"); err != nil {
 		return models.Team{}, err
 	}
 	if err := svc.companies.VerifyOwnership(ownerID, req.CompanyID); err != nil {
 		return models.Team{}, err
 	}
-	name, err := ValidateRequired(req.Name, "name", 100)
+	name, err := shared.ValidateRequired(req.Name, "name", 100)
 	if err != nil {
 		return models.Team{}, err
 	}
-	icon, err := ValidateOptional(req.Icon, "icon", 250)
+	icon, err := shared.ValidateOptional(req.Icon, "icon", 250)
 	if err != nil {
 		return models.Team{}, err
 	}
@@ -66,11 +67,11 @@ func (svc *TeamService) Update(ownerID, teamID int64, req models.TeamRequest) (m
 	if err != nil {
 		return models.Team{}, err
 	}
-	name, err := ValidateRequired(req.Name, "name", 100)
+	name, err := shared.ValidateRequired(req.Name, "name", 100)
 	if err != nil {
 		return models.Team{}, err
 	}
-	icon, err := ValidateOptional(req.Icon, "icon", 250)
+	icon, err := shared.ValidateOptional(req.Icon, "icon", 250)
 	if err != nil {
 		return models.Team{}, err
 	}
@@ -96,7 +97,7 @@ func (svc *TeamService) findOwned(ownerID, teamID int64) (models.Team, error) {
 	team, err := svc.teams.FindTeamByID(teamID)
 	if err != nil {
 		if errors.Is(err, repositories.ErrNotFound) {
-			return models.Team{}, ErrNotFound
+			return models.Team{}, shared.ErrNotFound
 		}
 		return models.Team{}, err
 	}

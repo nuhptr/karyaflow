@@ -2,7 +2,9 @@ package routes
 
 import (
 	"github.com/gin-gonic/gin"
-	"github.com/nuhptr/karyaflow/backend/internal/controllers"
+	authctrl "github.com/nuhptr/karyaflow/backend/internal/controllers/auth"
+	hrisctrl "github.com/nuhptr/karyaflow/backend/internal/controllers/hris"
+	"github.com/nuhptr/karyaflow/backend/internal/controllers/system"
 	"github.com/nuhptr/karyaflow/backend/internal/middleware"
 	"github.com/nuhptr/karyaflow/backend/internal/services/security"
 )
@@ -11,13 +13,13 @@ import (
  * Handlers groups all domain controllers needed to wire /api/v1 routes.
  */
 type Handlers struct {
-	Health         *controllers.HealthController
-	Auth           *controllers.AuthController
-	Company        *controllers.CompanyController
-	Team           *controllers.TeamController
-	Role           *controllers.RoleController
-	Responsibility *controllers.ResponsibilityController
-	Employee       *controllers.EmployeeController
+	Health         *system.HealthController
+	Auth           *authctrl.Controller
+	Company        *hrisctrl.CompanyController
+	Team           *hrisctrl.TeamController
+	Role           *hrisctrl.RoleController
+	Responsibility *hrisctrl.ResponsibilityController
+	Employee       *hrisctrl.EmployeeController
 }
 
 /**

@@ -12,13 +12,16 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/nuhptr/karyaflow/backend/internal/config"
-	"github.com/nuhptr/karyaflow/backend/internal/controllers"
+	authctrl "github.com/nuhptr/karyaflow/backend/internal/controllers/auth"
+	hrisctrl "github.com/nuhptr/karyaflow/backend/internal/controllers/hris"
+	"github.com/nuhptr/karyaflow/backend/internal/controllers/system"
 	"github.com/nuhptr/karyaflow/backend/internal/middleware"
 	"github.com/nuhptr/karyaflow/backend/internal/repositories"
 	"github.com/nuhptr/karyaflow/backend/internal/repositories/memory"
 	"github.com/nuhptr/karyaflow/backend/internal/repositories/mongodb"
 	"github.com/nuhptr/karyaflow/backend/internal/routes"
-	"github.com/nuhptr/karyaflow/backend/internal/services"
+	authsvc "github.com/nuhptr/karyaflow/backend/internal/services/auth"
+	hrissvc "github.com/nuhptr/karyaflow/backend/internal/services/hris"
 	"github.com/nuhptr/karyaflow/backend/internal/services/security"
 )
 
@@ -61,17 +64,17 @@ func main() {
 	hasher := security.NewPBKDF2Hasher()
 	tokens := security.NewJWTService(cfg.JWTSecret, 24*time.Hour)
 
-	companySvc := services.NewCompanyService(store)
-	roleSvc := services.NewRoleService(store, store, companySvc)
+	companySvc := hrissvc.NewCompanyService(store)
+	roleSvc := hrissvc.NewRoleService(store, store, companySvc)
 
 	router := routes.NewRouter(routes.Handlers{
-		Health:         controllers.NewHealthController(),
-		Auth:           controllers.NewAuthController(services.NewAuthService(store, hasher, tokens)),
-		Company:        controllers.NewCompanyController(companySvc),
-		Team:           controllers.NewTeamController(services.NewTeamService(store, companySvc)),
-		Role:           controllers.NewRoleController(roleSvc),
-		Responsibility: controllers.NewResponsibilityController(services.NewResponsibilityService(store, roleSvc)),
-		Employee:       controllers.NewEmployeeController(services.NewEmployeeService(store, store, store, companySvc)),
+		Health:         system.NewHealthController(),
+		Auth:           authctrl.NewController(authsvc.NewService(store, hasher, tokens)),
+		Company:        hrisctrl.NewCompanyController(companySvc),
+		Team:           hrisctrl.NewTeamController(hrissvc.NewTeamService(store, companySvc)),
+		Role:           hrisctrl.NewRoleController(roleSvc),
+		Responsibility: hrisctrl.NewResponsibilityController(hrissvc.NewResponsibilityService(store, roleSvc)),
+		Employee:       hrisctrl.NewEmployeeController(hrissvc.NewEmployeeService(store, store, store, companySvc)),
 	}, routes.Options{
 		CORSOrigin: cfg.CORSOrigin,
 		RateLimit:  middleware.NewRateLimiter(20, 40),

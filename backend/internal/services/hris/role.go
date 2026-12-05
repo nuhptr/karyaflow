@@ -1,10 +1,11 @@
-package services
+package hris
 
 import (
 	"errors"
 
 	"github.com/nuhptr/karyaflow/backend/internal/models"
 	"github.com/nuhptr/karyaflow/backend/internal/repositories"
+	"github.com/nuhptr/karyaflow/backend/internal/services/shared"
 )
 
 /**
@@ -31,7 +32,7 @@ func NewRoleService(
  * List returns all roles under companyID hydrated with their responsibilities.
  */
 func (svc *RoleService) List(ownerID, companyID int64) ([]models.Role, error) {
-	if err := ValidatePositiveID(companyID, "company_id"); err != nil {
+	if err := shared.ValidatePositiveID(companyID, "company_id"); err != nil {
 		return nil, err
 	}
 	if err := svc.companies.VerifyOwnership(ownerID, companyID); err != nil {
@@ -48,13 +49,13 @@ func (svc *RoleService) List(ownerID, companyID int64) ([]models.Role, error) {
  * Create validates role input, verifies company ownership, and persists the role.
  */
 func (svc *RoleService) Create(ownerID int64, req models.RoleRequest) (models.Role, error) {
-	if err := ValidatePositiveID(req.CompanyID, "company_id"); err != nil {
+	if err := shared.ValidatePositiveID(req.CompanyID, "company_id"); err != nil {
 		return models.Role{}, err
 	}
 	if err := svc.companies.VerifyOwnership(ownerID, req.CompanyID); err != nil {
 		return models.Role{}, err
 	}
-	name, err := ValidateRequired(req.Name, "name", 100)
+	name, err := shared.ValidateRequired(req.Name, "name", 100)
 	if err != nil {
 		return models.Role{}, err
 	}
@@ -71,7 +72,7 @@ func (svc *RoleService) Update(ownerID, roleID int64, req models.RoleRequest) (m
 	if err != nil {
 		return models.Role{}, err
 	}
-	name, err := ValidateRequired(req.Name, "name", 100)
+	name, err := shared.ValidateRequired(req.Name, "name", 100)
 	if err != nil {
 		return models.Role{}, err
 	}
@@ -97,7 +98,7 @@ func (svc *RoleService) FindOwned(ownerID, roleID int64) (models.Role, error) {
 	role, err := svc.roles.FindRoleByID(roleID)
 	if err != nil {
 		if errors.Is(err, repositories.ErrNotFound) {
-			return models.Role{}, ErrNotFound
+			return models.Role{}, shared.ErrNotFound
 		}
 		return models.Role{}, err
 	}

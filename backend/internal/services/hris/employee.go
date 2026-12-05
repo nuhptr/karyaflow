@@ -1,4 +1,4 @@
-package services
+package hris
 
 import (
 	"errors"
@@ -6,6 +6,7 @@ import (
 
 	"github.com/nuhptr/karyaflow/backend/internal/models"
 	"github.com/nuhptr/karyaflow/backend/internal/repositories"
+	"github.com/nuhptr/karyaflow/backend/internal/services/shared"
 )
 
 /** EmployeeService handles employee CRUD and search with company, team, and role checks. */
@@ -33,7 +34,7 @@ func (svc *EmployeeService) List(
 	ownerID, companyID, teamID, roleID int64,
 	search string,
 ) ([]models.Employee, error) {
-	if err := ValidatePositiveID(companyID, "company_id"); err != nil {
+	if err := shared.ValidatePositiveID(companyID, "company_id"); err != nil {
 		return nil, err
 	}
 	if err := svc.companies.VerifyOwnership(ownerID, companyID); err != nil {
@@ -60,13 +61,13 @@ func (svc *EmployeeService) List(
 
 /** Create validates input and persists a new employee under an owned company. */
 func (svc *EmployeeService) Create(ownerID int64, req models.EmployeeRequest) (models.Employee, error) {
-	if err := ValidatePositiveID(req.CompanyID, "company_id"); err != nil {
+	if err := shared.ValidatePositiveID(req.CompanyID, "company_id"); err != nil {
 		return models.Employee{}, err
 	}
 	if err := svc.companies.VerifyOwnership(ownerID, req.CompanyID); err != nil {
 		return models.Employee{}, err
 	}
-	employee, err := svc.validateAndBuild(req.CompanyID, req)
+	employee, err := shared.ValidateAndBuildEmployee(req.CompanyID, req, svc.teams, svc.roles)
 	if err != nil {
 		return models.Employee{}, err
 	}
@@ -79,7 +80,7 @@ func (svc *EmployeeService) Update(ownerID, empID int64, req models.EmployeeRequ
 	if err != nil {
 		return models.Employee{}, err
 	}
-	employee, err := svc.validateAndBuild(existing.CompanyID, req)
+	employee, err := shared.ValidateAndBuildEmployee(existing.CompanyID, req, svc.teams, svc.roles)
 	if err != nil {
 		return models.Employee{}, err
 	}
@@ -100,7 +101,7 @@ func (svc *EmployeeService) findOwned(ownerID, empID int64) (models.Employee, er
 	employee, err := svc.employees.FindEmployeeByID(empID)
 	if err != nil {
 		if errors.Is(err, repositories.ErrNotFound) {
-			return models.Employee{}, ErrNotFound
+			return models.Employee{}, shared.ErrNotFound
 		}
 		return models.Employee{}, err
 	}

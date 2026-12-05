@@ -1,4 +1,4 @@
-package services
+package auth
 
 import (
 	"errors"
@@ -6,43 +6,44 @@ import (
 	"github.com/nuhptr/karyaflow/backend/internal/models"
 	"github.com/nuhptr/karyaflow/backend/internal/repositories"
 	"github.com/nuhptr/karyaflow/backend/internal/services/security"
+	"github.com/nuhptr/karyaflow/backend/internal/services/shared"
 )
 
 /**
- * AuthService coordinates user registration, credential verification,
+ * Service coordinates user registration, credential verification,
  * profile retrieval, and JWT revocation.
  */
-type AuthService struct {
+type Service struct {
 	users  repositories.UserRepository
 	hasher security.PasswordHasher
 	tokens security.TokenService
 }
 
 /**
- * NewAuthService constructs an AuthService with injected repository and crypto services.
+ * NewService constructs an authentication Service with injected repository and crypto services.
  */
-func NewAuthService(
+func NewService(
 	users repositories.UserRepository,
 	hasher security.PasswordHasher,
 	tokens security.TokenService,
-) *AuthService {
-	return &AuthService{users: users, hasher: hasher, tokens: tokens}
+) *Service {
+	return &Service{users: users, hasher: hasher, tokens: tokens}
 }
 
 /**
  * Register validates user input, hashes the password, creates the account,
  * and returns a newly minted JWT.
  */
-func (svc *AuthService) Register(req models.RegisterRequest) (models.AuthResponse, error) {
-	name, err := ValidateRequired(req.Name, "name", 100)
+func (svc *Service) Register(req models.RegisterRequest) (models.AuthResponse, error) {
+	name, err := shared.ValidateRequired(req.Name, "name", 100)
 	if err != nil {
 		return models.AuthResponse{}, err
 	}
-	email, err := ValidateEmail(req.Email)
+	email, err := shared.ValidateEmail(req.Email)
 	if err != nil {
 		return models.AuthResponse{}, err
 	}
-	if err := ValidatePassword(req.Password); err != nil {
+	if err := shared.ValidatePassword(req.Password); err != nil {
 		return models.AuthResponse{}, err
 	}
 	hash, err := svc.hasher.Hash(req.Password)
@@ -54,7 +55,7 @@ func (svc *AuthService) Register(req models.RegisterRequest) (models.AuthRespons
 	})
 	if err != nil {
 		if errors.Is(err, repositories.ErrConflict) {
-			return models.AuthResponse{}, ErrConflict
+			return models.AuthResponse{}, shared.ErrConflict
 		}
 		return models.AuthResponse{}, err
 	}
@@ -68,17 +69,17 @@ func (svc *AuthService) Register(req models.RegisterRequest) (models.AuthRespons
 /**
  * Login verifies email and password credentials and returns a Bearer JWT.
  */
-func (svc *AuthService) Login(req models.LoginRequest) (models.AuthResponse, error) {
-	email, err := ValidateEmail(req.Email)
+func (svc *Service) Login(req models.LoginRequest) (models.AuthResponse, error) {
+	email, err := shared.ValidateEmail(req.Email)
 	if err != nil {
-		return models.AuthResponse{}, ErrUnauthorized
+		return models.AuthResponse{}, shared.ErrUnauthorized
 	}
 	if req.Password == "" {
-		return models.AuthResponse{}, ErrUnauthorized
+		return models.AuthResponse{}, shared.ErrUnauthorized
 	}
 	user, err := svc.users.FindUserByEmail(email)
 	if err != nil || !svc.hasher.Verify(req.Password, user.PasswordHash) {
-		return models.AuthResponse{}, ErrUnauthorized
+		return models.AuthResponse{}, shared.ErrUnauthorized
 	}
 	token, err := svc.tokens.Generate(user.ID)
 	if err != nil {
@@ -90,7 +91,7 @@ func (svc *AuthService) Login(req models.LoginRequest) (models.AuthResponse, err
 /**
  * Logout revokes the caller's active JWT so subsequent requests are rejected.
  */
-func (svc *AuthService) Logout(token string) {
+func (svc *Service) Logout(token string) {
 	if token != "" {
 		svc.tokens.Revoke(token)
 	}
@@ -99,11 +100,11 @@ func (svc *AuthService) Logout(token string) {
 /**
  * Me loads the authenticated user's profile by userID.
  */
-func (svc *AuthService) Me(userID int64) (models.User, error) {
+func (svc *Service) Me(userID int64) (models.User, error) {
 	user, err := svc.users.FindUserByID(userID)
 	if err != nil {
 		if errors.Is(err, repositories.ErrNotFound) {
-			return models.User{}, ErrNotFound
+			return models.User{}, shared.ErrNotFound
 		}
 		return models.User{}, err
 	}

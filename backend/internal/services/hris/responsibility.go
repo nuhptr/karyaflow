@@ -1,10 +1,11 @@
-package services
+package hris
 
 import (
 	"errors"
 
 	"github.com/nuhptr/karyaflow/backend/internal/models"
 	"github.com/nuhptr/karyaflow/backend/internal/repositories"
+	"github.com/nuhptr/karyaflow/backend/internal/services/shared"
 )
 
 /**
@@ -29,7 +30,7 @@ func NewResponsibilityService(
  * List returns all responsibilities for roleID after verifying role ownership.
  */
 func (svc *ResponsibilityService) List(ownerID, roleID int64) ([]models.Responsibility, error) {
-	if err := ValidatePositiveID(roleID, "role_id"); err != nil {
+	if err := shared.ValidatePositiveID(roleID, "role_id"); err != nil {
 		return nil, err
 	}
 	if _, err := svc.roles.FindOwned(ownerID, roleID); err != nil {
@@ -45,13 +46,13 @@ func (svc *ResponsibilityService) Create(
 	ownerID int64,
 	req models.ResponsibilityRequest,
 ) (models.Responsibility, error) {
-	if err := ValidatePositiveID(req.RoleID, "role_id"); err != nil {
+	if err := shared.ValidatePositiveID(req.RoleID, "role_id"); err != nil {
 		return models.Responsibility{}, err
 	}
 	if _, err := svc.roles.FindOwned(ownerID, req.RoleID); err != nil {
 		return models.Responsibility{}, err
 	}
-	name, err := ValidateRequired(req.Name, "name", 150)
+	name, err := shared.ValidateRequired(req.Name, "name", 150)
 	if err != nil {
 		return models.Responsibility{}, err
 	}
@@ -67,7 +68,7 @@ func (svc *ResponsibilityService) Delete(ownerID, respID int64) error {
 	resp, err := svc.resps.FindResponsibilityByID(respID)
 	if err != nil {
 		if errors.Is(err, repositories.ErrNotFound) {
-			return ErrNotFound
+			return shared.ErrNotFound
 		}
 		return err
 	}

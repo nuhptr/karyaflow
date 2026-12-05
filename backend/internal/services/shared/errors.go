@@ -1,4 +1,4 @@
-package services
+package shared
 
 import (
 	"errors"
@@ -31,15 +31,15 @@ func (valErr ValidationError) Error() string { return valErr.Message }
 func (valErr ValidationError) Unwrap() error { return ErrValidation }
 
 /**
- * validationErr constructs a ValidationError from a static message string.
+ * NewValidationError constructs a ValidationError from a static message string.
  */
-func validationErr(msg string) error {
+func NewValidationError(msg string) error {
 	return ValidationError{Message: msg}
 }
 
 /**
- * validationErrorf constructs a formatted ValidationError message.
+ * NewValidationErrorf constructs a formatted ValidationError message.
  */
-func validationErrorf(format string, args ...any) error {
+func NewValidationErrorf(format string, args ...any) error {
 	return ValidationError{Message: fmt.Sprintf(format, args...)}
 }
