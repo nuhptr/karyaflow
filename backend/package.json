@@ -1,0 +1,13 @@
+{
+  "name": "karyaflow-backend",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "go run ./app",
+    "build": "go build -o ./bin/server ./app",
+    "test": "go test ./...",
+    "typecheck": "go vet ./...",
+    "lint": "test -z \"$(gofmt -l .)\""
+  }
+}

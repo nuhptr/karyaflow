@@ -26,9 +26,17 @@ export interface LoginPayload {
 }
 
 /**
- * Authentication response containing the bearer token and user profile.
+ * Authentication response containing the bearer token, refresh token, and user profile.
  */
 export interface AuthSession {
    readonly token: string
+   readonly refresh_token: string
    readonly user: User
+}
+
+/**
+ * Payload for exchanging a refresh token for a freshly issued access token.
+ */
+export interface RefreshPayload {
+   readonly refresh_token: string
 }
