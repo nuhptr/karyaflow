@@ -4,6 +4,7 @@ import type {
    EmployeeFilter,
    UpdateEmployeePayload,
 } from '~/models/employee.model'
+import { useNotificationStore } from '~/viewmodels/notification.viewmodel'
 
 /** Minimal employee store contract required by the employees directory page ViewModel. */
 export interface IEmployeePageStore {
@@ -21,6 +22,7 @@ export interface IEmployeePageStore {
  * Creates the search, filter, modal, and CRUD handlers owned by the employees page.
  */
 export function createEmployeePageState(store: IEmployeePageStore, companyId: Ref<number>) {
+   const notificationStore = useNotificationStore()
    const search = ref('')
    const selectedTeamId = ref<number | undefined>(undefined)
    const selectedRoleId = ref<number | undefined>(undefined)
@@ -53,18 +55,23 @@ export function createEmployeePageState(store: IEmployeePageStore, companyId: Re
 
    /** Saves a newly created or updated employee record and closes the modal. */
    async function handleSubmit(payload: UpdateEmployeePayload): Promise<void> {
+      const isEditing = Boolean(editingEmployee.value)
       const result = editingEmployee.value
          ? await store.updateEmployee(editingEmployee.value.id, payload)
          : await store.createEmployee({ ...payload, company_id: companyId.value })
 
-      if (result) modalOpen.value = false
+      if (result) {
+         modalOpen.value = false
+         notificationStore.notifySuccess(isEditing ? 'Employee updated.' : 'Employee created.')
+      }
    }
 
    /** Confirms removal and deletes the selected employee record. */
    async function handleDelete(employee: Employee): Promise<void> {
       if (!confirm(`Remove employee "${employee.name}"?`)) return
 
-      await store.removeEmployee(employee.id)
+      const removed = await store.removeEmployee(employee.id)
+      if (removed) notificationStore.notifySuccess(`Employee "${employee.name}" removed.`)
    }
 
    return {

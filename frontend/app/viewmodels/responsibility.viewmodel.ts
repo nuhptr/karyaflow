@@ -1,11 +1,13 @@
 import { extractApiError } from '~/models/api.model'
 import type { CreateResponsibilityPayload, Responsibility } from '~/models/role.model'
 import type { IRoleService } from '~/services/role.service'
+import { useNotificationStore } from '~/viewmodels/notification.viewmodel'
 
 /**
  * Creates reactive responsibility state and CRUD actions composed into `useRoleStore`.
  */
 export function createResponsibilityActions(service: IRoleService, error: Ref<string | null>) {
+   const notificationStore = useNotificationStore()
    const responsibilitiesByRole = ref<Record<number, Responsibility[]>>({})
 
    /** Loads all responsibilities assigned to a given role identifier. */
@@ -26,6 +28,7 @@ export function createResponsibilityActions(service: IRoleService, error: Ref<st
          const created = await service.addResponsibility(payload)
          const currentList = responsibilitiesByRole.value[payload.role_id] ?? []
          responsibilitiesByRole.value[payload.role_id] = [...currentList, created]
+         notificationStore.notifySuccess('Responsibility added.')
          return created
       } catch (requestError) {
          error.value = extractApiError(requestError, 'Failed to add responsibility')
@@ -42,6 +45,7 @@ export function createResponsibilityActions(service: IRoleService, error: Ref<st
          responsibilitiesByRole.value[roleId] = currentList.filter(
             (responsibility) => responsibility.id !== responsibilityId
          )
+         notificationStore.notifySuccess('Responsibility removed.')
          return true
       } catch (requestError) {
          error.value = extractApiError(requestError, 'Failed to delete responsibility')

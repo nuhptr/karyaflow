@@ -1,0 +1,44 @@
+/**
+ * Styles for the global ToastStack action-feedback alerts.
+ */
+
+@layer components {
+   /** Fixed viewport overlay holding stacked toast notifications. */
+   .toast-stack {
+      @apply pointer-events-none fixed top-4 right-4 z-50 flex w-[calc(100%-2rem)] max-w-sm flex-col gap-2;
+   }
+
+   /** Elevated toast notification surface with subtle semantic accent border. */
+   .toast-card {
+      @apply pointer-events-auto flex items-center gap-3 rounded-xl border bg-white px-4 py-3 shadow-lg;
+   }
+
+   .toast-success {
+      @apply border-emerald-200;
+   }
+
+   .toast-error {
+      @apply border-rose-200;
+   }
+
+   /** Compact status indicator dot matching the toast severity. */
+   .toast-dot {
+      @apply size-2 shrink-0 rounded-full;
+   }
+
+   .toast-dot-success {
+      @apply bg-emerald-500;
+   }
+
+   .toast-dot-error {
+      @apply bg-rose-500;
+   }
+
+   .toast-message {
+      @apply min-w-0 flex-1 text-xs font-medium text-ink-900;
+   }
+
+   .toast-close {
+      @apply flex size-6 shrink-0 items-center justify-center rounded-md text-ink-400 transition hover:bg-surface-100 hover:text-ink-900;
+   }
+}

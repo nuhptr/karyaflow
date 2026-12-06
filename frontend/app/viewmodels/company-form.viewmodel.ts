@@ -1,4 +1,5 @@
 import type { Company, CompanyPayload } from '~/models/company.model'
+import { useNotificationStore } from '~/viewmodels/notification.viewmodel'
 
 /** Minimal company store contract required to persist submissions from the company form. */
 export interface ICompanyFormStore {
@@ -14,6 +15,7 @@ export interface ICompanyFormStore {
  * Creates the modal form state and CRUD handlers used by the companies directory page.
  */
 export function createCompanyFormState(store: ICompanyFormStore) {
+   const notificationStore = useNotificationStore()
    const modalOpen = ref(false)
    const editingCompany = ref<Company | null>(null)
    const formName = ref('')
@@ -51,18 +53,23 @@ export function createCompanyFormState(store: ICompanyFormStore) {
          return
       }
 
+      const isEditing = Boolean(editingCompany.value)
       const result = editingCompany.value
          ? await store.updateCompany(editingCompany.value.id, payload)
          : await store.createCompany(payload)
 
-      if (result) modalOpen.value = false
+      if (result) {
+         modalOpen.value = false
+         notificationStore.notifySuccess(isEditing ? 'Company updated.' : 'Company created.')
+      }
    }
 
    /** Confirms destructive deletion and removes the selected company workspace. */
    async function handleDelete(company: Company): Promise<void> {
       if (!confirm(`Delete "${company.name}" and all its associated records?`)) return
 
-      await store.removeCompany(company.id)
+      const removed = await store.removeCompany(company.id)
+      if (removed) notificationStore.notifySuccess(`Company "${company.name}" deleted.`)
    }
 
    return {

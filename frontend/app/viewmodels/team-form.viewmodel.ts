@@ -1,4 +1,5 @@
 import type { CreateTeamPayload, Team, UpdateTeamPayload } from '~/models/team.model'
+import { useNotificationStore } from '~/viewmodels/notification.viewmodel'
 
 /** Minimal team store contract required to persist submissions from the team form. */
 export interface ITeamFormStore {
@@ -11,6 +12,7 @@ export interface ITeamFormStore {
  * Creates the modal form state and CRUD handlers used by the teams page.
  */
 export function createTeamFormState(store: ITeamFormStore, companyId: Ref<number>) {
+   const notificationStore = useNotificationStore()
    const modalOpen = ref(false)
    const editingTeam = ref<Team | null>(null)
    const formName = ref('')
@@ -44,17 +46,24 @@ export function createTeamFormState(store: ITeamFormStore, companyId: Ref<number
          validationError.value = 'Team name is required.'
          return
       }
+      const isEditing = Boolean(editingTeam.value)
       const icon = formIcon.value.trim() || undefined
       const result = editingTeam.value
          ? await store.updateTeam(editingTeam.value.id, { name, icon })
          : await store.createTeam({ company_id: companyId.value, name, icon })
-      if (result) modalOpen.value = false
+
+      if (result) {
+         modalOpen.value = false
+         notificationStore.notifySuccess(isEditing ? 'Team updated.' : 'Team created.')
+      }
    }
 
    /** Confirms deletion and removes the selected team from the company. */
    async function handleDelete(team: Team): Promise<void> {
       if (!confirm(`Delete team "${team.name}"?`)) return
-      await store.removeTeam(team.id)
+
+      const removed = await store.removeTeam(team.id)
+      if (removed) notificationStore.notifySuccess(`Team "${team.name}" deleted.`)
    }
 
    return {
