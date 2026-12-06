@@ -32,12 +32,13 @@ func newTestEnvironment(testingContext *testing.T) (*fiber.App, *memory.Store, *
 	denylist := security.NewMemoryDenylist()
 	tokens := security.NewJWTServiceWithDenylist("test-jwt-secret", time.Hour, denylist)
 	refreshService := security.NewRefreshService(store, 7*24*time.Hour)
+	passwordResetService := security.NewPasswordResetService(store, 15*time.Minute)
 	companyService := hrisService.NewCompanyService(store)
 	roleService := hrisService.NewRoleService(store, store, companyService)
 
 	return routes.NewRouter(routes.Handlers{
 		Health:         system.NewHealthController(),
-		Auth:           authController.NewController(authService.NewService(store, security.NewPBKDF2Hasher(), tokens, refreshService)),
+		Auth:           authController.NewController(authService.NewService(store, security.NewPBKDF2Hasher(), tokens, refreshService, passwordResetService)),
 		Company:        hrisController.NewCompanyController(companyService),
 		Team:           hrisController.NewTeamController(hrisService.NewTeamService(store, companyService)),
 		Role:           hrisController.NewRoleController(roleService),

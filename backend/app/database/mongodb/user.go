@@ -77,3 +77,28 @@ func (store *Store) FindUserByID(userID int64) (models.User, error) {
 
 	return user, queryError
 }
+
+/**
+ * UpdateUserPassword updates the stored password hash and timestamp for a user document.
+ */
+func (store *Store) UpdateUserPassword(userID int64, passwordHash string) error {
+	requestContext, cancel := store.queryContext()
+	defer cancel()
+
+	filter := bson.D{{Key: "_id", Value: userID}}
+	update := bson.D{{Key: "$set", Value: bson.D{
+		{Key: "password_hash", Value: passwordHash},
+		{Key: "updated_at", Value: time.Now().UTC()},
+	}}}
+
+	result, updateError := store.collection("users").UpdateOne(requestContext, filter, update)
+	if updateError != nil {
+		return updateError
+	}
+
+	if result.MatchedCount == 0 {
+		return repositories.ErrNotFound
+	}
+
+	return nil
+}

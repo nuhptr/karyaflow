@@ -78,13 +78,13 @@ func (store *Store) collection(name string) *mongo.Collection {
 
 /** ensureIndexes creates the unique email index and TTL indexes for token expiry cleanup. */
 func (store *Store) ensureIndexes(requestContext context.Context) error {
+	ttlIndex := mongo.IndexModel{Keys: bson.D{{Key: "expires_at", Value: 1}}, Options: options.Index().SetExpireAfterSeconds(0)}
 	indexModels := []mongo.IndexModel{
 		{Keys: bson.D{{Key: "email", Value: 1}}, Options: options.Index().SetUnique(true)},
-		{Keys: bson.D{{Key: "expires_at", Value: 1}}, Options: options.Index().SetExpireAfterSeconds(0)},
-		{Keys: bson.D{{Key: "expires_at", Value: 1}}, Options: options.Index().SetExpireAfterSeconds(0)},
+		ttlIndex, ttlIndex, ttlIndex,
 	}
 
-	collections := []string{"users", "token_denylist", "refresh_tokens"}
+	collections := []string{"users", "token_denylist", "refresh_tokens", "password_reset_tokens"}
 
 	for position, collection := range collections {
 		if _, indexError := store.collection(collection).Indexes().CreateOne(requestContext, indexModels[position]); indexError != nil {

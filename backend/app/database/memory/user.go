@@ -71,3 +71,29 @@ func (store *Store) FindUserByID(userID int64) (models.User, error) {
 
 	return user, nil
 }
+
+/**
+ * UpdateUserPassword replaces a user's stored password hash in memory and persists the snapshot.
+ */
+func (store *Store) UpdateUserPassword(userID int64, passwordHash string) error {
+	store.mutex.Lock()
+	defer store.mutex.Unlock()
+
+	user, exists := store.users[userID]
+	if !exists {
+		return repositories.ErrNotFound
+	}
+
+	previous := user
+	user.PasswordHash = passwordHash
+	user.UpdatedAt = time.Now().UTC()
+	store.users[userID] = user
+
+	if persistError := store.persistLocked(); persistError != nil {
+		store.users[userID] = previous
+
+		return persistError
+	}
+
+	return nil
+}

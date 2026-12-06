@@ -12,10 +12,11 @@ import (
 
 /** Service coordinates registration, credential verification, profile retrieval, and token rotation. */
 type Service struct {
-	users   repositories.UserRepository
-	hasher  security.PasswordHasher
-	tokens  security.TokenService
-	refresh *security.RefreshService
+	users          repositories.UserRepository
+	hasher         security.PasswordHasher
+	tokens         security.TokenService
+	refresh        *security.RefreshService
+	passwordResets *security.PasswordResetService
 }
 
 /** NewService constructs an authentication Service with injected repositories and crypto services. */
@@ -24,8 +25,9 @@ func NewService(
 	hasher security.PasswordHasher,
 	tokens security.TokenService,
 	refresh *security.RefreshService,
+	passwordResets *security.PasswordResetService,
 ) *Service {
-	return &Service{users: users, hasher: hasher, tokens: tokens, refresh: refresh}
+	return &Service{users: users, hasher: hasher, tokens: tokens, refresh: refresh, passwordResets: passwordResets}
 }
 
 /** Register validates input, hashes the password, creates the account, and returns a token pair. */

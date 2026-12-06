@@ -64,6 +64,8 @@ func NewRouter(handlers Handlers, options Options) *fiber.App {
 	apiGroup.Post("/auth/register", handlers.Auth.Register)
 	apiGroup.Post("/auth/login", handlers.Auth.Login)
 	apiGroup.Post("/auth/refresh", handlers.Auth.Refresh)
+	apiGroup.Post("/auth/forgot-password", handlers.Auth.ForgotPassword)
+	apiGroup.Post("/auth/reset-password", handlers.Auth.ResetPassword)
 
 	protected := apiGroup.Group("", middleware.Auth(options.Tokens, options.Users))
 
