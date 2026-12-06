@@ -3,9 +3,9 @@
  */
 
 @layer components {
-   /** Scrollable elevated shell around the table. */
+   /** Scrollable clean shell around the table. */
    .table-shell {
-      @apply overflow-x-auto rounded-2xl border border-surface-200 bg-white shadow-xs;
+      @apply overflow-x-auto rounded-2xl border border-surface-200 bg-white;
    }
 
    /** Table layout with divided rows. */
@@ -15,7 +15,7 @@
 
    /** Uppercase column header and its cell paddings. */
    .table-head {
-      @apply bg-surface-50 text-xs font-semibold uppercase tracking-wide text-ink-600;
+      @apply bg-surface-50/80 text-[11px] font-medium uppercase tracking-wider text-ink-600;
    }
 
    .table-head-cell {
@@ -63,7 +63,7 @@
 
    /** Status pill and its verified/pending modifiers. */
    .status-badge {
-      @apply inline-flex rounded-full px-2.5 py-1 text-xs font-semibold;
+      @apply inline-flex rounded-lg px-2.5 py-1 text-xs font-medium;
    }
 
    .status-verified {

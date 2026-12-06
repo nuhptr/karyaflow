@@ -3,28 +3,38 @@
  */
 
 @layer components {
-   /** Responsive grid of dashboard statistic cards. */
+   /** Unified KPI metric strip with internal hairline dividers. */
    .grid-stats {
-      @apply grid gap-4 sm:grid-cols-2 lg:grid-cols-4;
+      @apply grid divide-y divide-surface-200 rounded-2xl border border-surface-200 bg-white sm:grid-cols-2 sm:divide-y-0 lg:grid-cols-4 lg:divide-x;
    }
 
-   /** Responsive grid of workspace shortcut cards. */
-   .grid-shortcuts {
-      @apply grid gap-5 md:grid-cols-3;
+   /** Vertical stack and responsive split grid for overview summary tables. */
+   .overview-tables-stack {
+      @apply space-y-6;
    }
 
-   /** Shortcut card linking to a management view. */
-   .shortcut-card {
-      @apply flex flex-col rounded-2xl border border-surface-200 bg-white p-6 shadow-xs transition hover:border-brand-500/50;
+   .overview-tables-split {
+      @apply grid gap-6 lg:grid-cols-2;
    }
 
-   /** Supporting copy inside a shortcut card. */
-   .shortcut-description {
-      @apply mt-1.5 text-sm text-ink-600;
+   /** Table section header with title, count pill, and manage link. */
+   .overview-section-header {
+      @apply mb-3 flex items-center justify-between gap-3;
    }
 
-   /** Call-to-action label inside a shortcut card. */
-   .shortcut-action {
-      @apply mt-auto inline-block pt-4 text-xs font-semibold text-brand-600;
+   .overview-section-group {
+      @apply flex items-center gap-2;
+   }
+
+   .overview-section-title {
+      @apply text-sm font-semibold text-ink-900;
+   }
+
+   .overview-count-pill {
+      @apply rounded-full bg-surface-100 px-2 py-0.5 text-[11px] font-medium text-ink-600 tabular-nums;
+   }
+
+   .overview-manage-link {
+      @apply text-xs font-medium text-ink-600 underline underline-offset-4 transition hover:text-ink-900;
    }
 }

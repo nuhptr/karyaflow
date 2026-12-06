@@ -4,25 +4,26 @@
  */
 
 @layer components {
-   /** Shared elevated surface and its entity-specific modifiers. */
+   /** Shared clean surface and its entity-specific modifiers. */
    .card-surface {
-      @apply rounded-2xl border border-surface-200 bg-white shadow-xs;
+      @apply rounded-2xl border border-surface-200 bg-white;
    }
 
    .card-company {
-      @apply flex flex-col justify-between p-5 transition hover:border-brand-500/40;
+      @apply flex flex-col justify-between p-5 transition hover:border-ink-400/70;
    }
 
    .card-team {
-      @apply flex items-center justify-between gap-4 p-5;
+      @apply flex items-center justify-between gap-4 p-5 transition hover:border-ink-400/70;
    }
 
    .card-role {
-      @apply flex flex-col p-5;
+      @apply flex flex-col p-5 transition hover:border-ink-400/70;
    }
 
+   /** Metric cell inside the unified overview KPI strip. */
    .card-stat {
-      @apply p-5;
+      @apply px-5 py-4;
    }
 
    /** Shared card layout blocks: header, identity, actions, and footer. */
@@ -35,66 +36,62 @@
    }
 
    .card-actions {
-      @apply flex shrink-0 items-center gap-1.5;
+      @apply flex shrink-0 items-center gap-1;
    }
 
    .card-footer {
       @apply mt-5 flex items-center justify-between border-t border-surface-100 pt-4;
    }
 
-   /** Avatar shape and its color modifiers. */
+   /** Avatar shape and its subtle neutral/tint modifiers. */
    .card-avatar {
-      @apply flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-xl px-1 text-sm font-bold;
+      @apply flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-surface-200 px-1 text-xs font-semibold;
    }
 
    .card-avatar-brand {
-      @apply bg-brand-50 text-base text-brand-700;
+      @apply bg-surface-50 text-ink-900;
    }
 
    .card-avatar-sky {
-      @apply bg-sky-50 text-sky-700;
+      @apply bg-sky-50/70 text-sky-700;
    }
 
    /** Card text roles. */
    .card-title {
-      @apply text-base font-semibold text-ink-900;
+      @apply text-sm font-semibold text-ink-900;
    }
 
    .card-meta {
       @apply text-xs text-ink-600;
    }
 
-   /** Statistic card header, badge, accents, and value. */
-   .stat-header {
-      @apply flex items-center justify-between gap-3;
-   }
-
+   /** Unified KPI strip label, tabular figure, accent colors, and helper copy. */
    .stat-label {
-      @apply text-sm font-medium text-ink-600;
-   }
-
-   .stat-badge {
-      @apply inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-xs font-bold;
-   }
-
-   .stat-accent-brand {
-      @apply bg-brand-50 text-brand-700;
-   }
-
-   .stat-accent-emerald {
-      @apply bg-emerald-50 text-emerald-700;
-   }
-
-   .stat-accent-amber {
-      @apply bg-amber-50 text-amber-700;
-   }
-
-   .stat-accent-sky {
-      @apply bg-sky-50 text-sky-700;
+      @apply text-[11px] font-medium uppercase tracking-wider text-ink-600;
    }
 
    .stat-value {
-      @apply mt-3 text-3xl font-bold tracking-tight text-ink-900;
+      @apply mt-2 text-2xl font-semibold tracking-tight tabular-nums;
+   }
+
+   .stat-value-brand {
+      @apply text-ink-900;
+   }
+
+   .stat-value-emerald {
+      @apply text-emerald-700;
+   }
+
+   .stat-value-amber {
+      @apply text-amber-700;
+   }
+
+   .stat-value-sky {
+      @apply text-ink-900;
+   }
+
+   .stat-hint {
+      @apply mt-1.5 text-xs text-ink-600;
    }
 
    /** Responsibility list and inline form inside a role card. */
@@ -103,7 +100,7 @@
    }
 
    .responsibility-item {
-      @apply flex items-center justify-between gap-2 rounded-xl bg-surface-50 px-3 py-2 text-xs text-ink-700;
+      @apply flex items-center justify-between gap-2 rounded-xl border border-surface-200/80 bg-surface-50/70 px-3 py-2 text-xs text-ink-700;
    }
 
    .responsibility-form {

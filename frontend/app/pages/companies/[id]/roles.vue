@@ -18,7 +18,8 @@ const { modalOpen, editingRole, formName, openCreate, openEdit, handleSubmit, ha
    <section class="page-section">
       <div class="page-heading">
          <div>
-            <h1 class="page-title">Roles &amp; Responsibilities</h1>
+            <CompanyBreadcrumb :company-id="companyId" current-section="Roles" link-company />
+            <h1 class="page-title-offset">Roles &amp; Responsibilities</h1>
             <p class="page-description">Define roles and attach clear responsibilities.</p>
          </div>
          <button type="button" class="btn-primary" @click="openCreate">+ New role</button>
@@ -48,6 +49,7 @@ const { modalOpen, editingRole, formName, openCreate, openEdit, handleSubmit, ha
       <BaseModal
          :open="modalOpen"
          :title="editingRole ? 'Edit Role' : 'Create Role'"
+         description="Define a role title; responsibilities can be added directly on the role card."
          @close="modalOpen = false"
       >
          <form class="form-stack" @submit.prevent="handleSubmit">

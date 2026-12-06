@@ -20,21 +20,33 @@
 
    /** Primary page title and its variants. */
    .page-title {
-      @apply text-2xl font-bold tracking-tight text-ink-900;
+      @apply text-xl font-semibold tracking-tight text-ink-900;
    }
 
    .page-title-offset {
-      @apply mt-1 text-2xl font-bold tracking-tight text-ink-900;
+      @apply mt-1 text-xl font-semibold tracking-tight text-ink-900;
    }
 
    /** Supporting copy below a page title. */
    .page-description {
-      @apply mt-1 text-sm text-ink-600;
+      @apply mt-0.5 text-sm text-ink-600;
    }
 
-   /** Back navigation link on detail pages. */
-   .page-back-link {
-      @apply text-xs font-semibold text-brand-600 transition hover:underline;
+   /** Breadcrumb navigation trail on detail pages. */
+   .page-breadcrumb {
+      @apply flex items-center gap-1.5 text-xs text-ink-600;
+   }
+
+   .page-breadcrumb-link {
+      @apply font-medium text-ink-600 transition hover:text-ink-900 hover:underline hover:underline-offset-4;
+   }
+
+   .page-breadcrumb-separator {
+      @apply text-ink-400;
+   }
+
+   .page-breadcrumb-current {
+      @apply font-medium text-ink-900;
    }
 
    /** Inline alert for store or validation errors. */

@@ -84,6 +84,7 @@ async function handleDelete(company: Company): Promise<void> {
       <BaseModal
          :open="modalOpen"
          :title="editingCompany ? 'Edit Company' : 'Create Company'"
+         description="Configure your company workspace name and optional logo."
          @close="modalOpen = false"
       >
          <form class="form-stack" @submit.prevent="handleSubmit">

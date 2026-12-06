@@ -26,7 +26,8 @@ const {
    <section class="page-section">
       <div class="page-heading">
          <div>
-            <h1 class="page-title">Teams</h1>
+            <CompanyBreadcrumb :company-id="companyId" current-section="Teams" link-company />
+            <h1 class="page-title-offset">Teams</h1>
             <p class="page-description">Organize departments and squads in this company.</p>
          </div>
          <button type="button" class="btn-primary" @click="openCreate">+ New team</button>
@@ -51,6 +52,7 @@ const {
       <BaseModal
          :open="modalOpen"
          :title="editingTeam ? 'Edit Team' : 'Create Team'"
+         description="Set a department name and short code for quick identification."
          @close="modalOpen = false"
       >
          <form class="form-stack" @submit.prevent="handleSubmit">
