@@ -29,52 +29,52 @@ onMounted(async () => {
 const quickLinks = computed(() => [
    {
       title: 'Manage Employees',
-      desc: 'Search, filter, onboard, and update employee profiles.',
+      description: 'Search, filter, onboard, and update employee profiles.',
       to: `/companies/${companyId.value}/employees`,
    },
    {
       title: 'Manage Teams',
-      desc: 'Organize departments and functional squads.',
+      description: 'Organize departments and functional squads.',
       to: `/companies/${companyId.value}/teams`,
    },
    {
       title: 'Manage Roles',
-      desc: 'Define job titles and role responsibilities.',
+      description: 'Define job titles and role responsibilities.',
       to: `/companies/${companyId.value}/roles`,
    },
 ])
 </script>
 
 <template>
-   <section class="space-y-8">
-      <div class="flex flex-wrap items-center justify-between gap-4">
+   <section class="page-section-spacious">
+      <div class="page-heading">
          <div>
-            <NuxtLink to="/" class="text-xs font-semibold text-brand-600 hover:underline">
+            <NuxtLink to="/" class="page-back-link">
                &larr; All companies
             </NuxtLink>
-            <h1 class="mt-1 text-2xl font-bold tracking-tight text-ink-900">
+            <h1 class="page-title-offset">
                {{ companyStore.activeCompany?.name || `Company #${companyId}` }}
             </h1>
          </div>
       </div>
 
-      <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div class="grid-stats">
          <StatCard label="Total Employees" :value="employeeStore.employees.length" accent="brand" />
          <StatCard label="Verified Staff" :value="employeeStore.verifiedCount" accent="emerald" />
          <StatCard label="Teams" :value="teamStore.teams.length" accent="sky" />
          <StatCard label="Roles" :value="roleStore.roles.length" accent="amber" />
       </div>
 
-      <div class="grid gap-5 md:grid-cols-3">
+      <div class="grid-shortcuts">
          <NuxtLink
             v-for="link in quickLinks"
             :key="link.to"
             :to="link.to"
-            class="rounded-2xl border border-surface-200 bg-white p-6 shadow-xs transition hover:border-brand-500/50"
+            class="shortcut-card"
          >
-            <h2 class="text-base font-semibold text-ink-900">{{ link.title }}</h2>
-            <p class="mt-1.5 text-sm text-ink-600">{{ link.desc }}</p>
-            <span class="mt-4 inline-block text-xs font-semibold text-brand-600">Open &rarr;</span>
+            <h2 class="card-title">{{ link.title }}</h2>
+            <p class="shortcut-description">{{ link.description }}</p>
+            <span class="shortcut-action">Open &rarr;</span>
          </NuxtLink>
       </div>
    </section>

@@ -1,0 +1,10 @@
+/**
+ * Styles for the companies listing page (pages/index.vue).
+ */
+
+@layer components {
+   /** Responsive grid of company workspace cards. */
+   .grid-companies {
+      @apply grid gap-5 sm:grid-cols-2 lg:grid-cols-3;
+   }
+}

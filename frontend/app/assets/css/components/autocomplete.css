@@ -1,0 +1,33 @@
+/**
+ * Styles for the BaseAutocomplete component.
+ */
+
+@layer components {
+   /** Anchor wrapping the autocomplete input. */
+   .autocomplete-anchor {
+      @apply block w-full;
+   }
+
+   /** Poppered dropdown surface with bounded height. */
+   .autocomplete-content {
+      @apply z-50 max-h-60 w-(--reka-combobox-trigger-width) overflow-hidden rounded-xl border border-surface-200 bg-white shadow-lg;
+   }
+
+   /** Scrollable list area of the dropdown. */
+   .autocomplete-viewport {
+      @apply max-h-60 overflow-y-auto p-1;
+   }
+
+   /** Selectable suggestion row and its Reka UI states. */
+   .autocomplete-option {
+      @apply flex cursor-pointer items-center rounded-lg px-3 py-2 text-sm text-ink-700 outline-none;
+
+      &[data-highlighted] {
+         @apply bg-brand-50 text-brand-700;
+      }
+
+      &[data-disabled] {
+         @apply cursor-not-allowed opacity-50;
+      }
+   }
+}

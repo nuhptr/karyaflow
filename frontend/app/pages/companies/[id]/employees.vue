@@ -66,15 +66,15 @@ async function handleDelete(employee: Employee): Promise<void> {
 </script>
 
 <template>
-   <section class="space-y-6">
-      <div class="flex flex-wrap items-center justify-between gap-4">
+   <section class="page-section">
+      <div class="page-heading">
          <div>
-            <h1 class="text-2xl font-bold tracking-tight text-ink-900">Employees</h1>
-            <p class="mt-1 text-sm text-ink-600">Search, filter, and manage company staff.</p>
+            <h1 class="page-title">Employees</h1>
+            <p class="page-description">Search, filter, and manage company staff.</p>
          </div>
          <button
             type="button"
-            class="rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-700"
+            class="btn-primary"
             @click="openCreate"
          >
             + Add employee
@@ -85,6 +85,7 @@ async function handleDelete(employee: Employee): Promise<void> {
          v-model:search="search"
          v-model:team-id="selectedTeamId"
          v-model:role-id="selectedRoleId"
+         :employees="employeeStore.employees"
          :teams="teamStore.teams"
          :roles="roleStore.roles"
          @submit="loadEmployees"
@@ -93,7 +94,7 @@ async function handleDelete(employee: Employee): Promise<void> {
       <div
          v-if="employeeStore.error"
          role="alert"
-         class="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700"
+         class="alert-error"
       >
          {{ employeeStore.error }}
       </div>

@@ -30,18 +30,18 @@ async function handleSubmit(): Promise<void> {
 
 <template>
    <div>
-      <h2 class="text-xl font-semibold text-ink-900">Sign in to your account</h2>
-      <p class="mt-1 text-sm text-ink-600">Manage companies, teams, roles, and employees.</p>
+      <h2 class="auth-title">Sign in to your account</h2>
+      <p class="auth-description">Manage companies, teams, roles, and employees.</p>
 
       <div
          v-if="authStore.error"
          role="alert"
-         class="mt-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700"
+         class="auth-error"
       >
          {{ authStore.error }}
       </div>
 
-      <form class="mt-6 space-y-4" @submit.prevent="handleSubmit">
+      <form class="auth-form" @submit.prevent="handleSubmit">
          <FormInput
             v-model="email"
             label="Email address"
@@ -61,15 +61,15 @@ async function handleSubmit(): Promise<void> {
          <button
             type="submit"
             :disabled="authStore.loading"
-            class="w-full rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-700 disabled:opacity-60"
+            class="btn-primary-block"
          >
             {{ authStore.loading ? 'Signing in...' : 'Sign in' }}
          </button>
       </form>
 
-      <p class="mt-6 text-center text-sm text-ink-600">
+      <p class="auth-footer">
          New to KaryaFlow?
-         <NuxtLink to="/register" class="font-semibold text-brand-600 hover:underline">
+         <NuxtLink to="/register" class="auth-link">
             Create an account
          </NuxtLink>
       </p>

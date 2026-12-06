@@ -1,0 +1,30 @@
+/**
+ * Styles for the company overview page (pages/companies/[id]/index.vue).
+ */
+
+@layer components {
+   /** Responsive grid of dashboard statistic cards. */
+   .grid-stats {
+      @apply grid gap-4 sm:grid-cols-2 lg:grid-cols-4;
+   }
+
+   /** Responsive grid of workspace shortcut cards. */
+   .grid-shortcuts {
+      @apply grid gap-5 md:grid-cols-3;
+   }
+
+   /** Shortcut card linking to a management view. */
+   .shortcut-card {
+      @apply rounded-2xl border border-surface-200 bg-white p-6 shadow-xs transition hover:border-brand-500/50;
+   }
+
+   /** Supporting copy inside a shortcut card. */
+   .shortcut-description {
+      @apply mt-1.5 text-sm text-ink-600;
+   }
+
+   /** Call-to-action label inside a shortcut card. */
+   .shortcut-action {
+      @apply mt-4 inline-block text-xs font-semibold text-brand-600;
+   }
+}

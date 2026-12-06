@@ -1,0 +1,76 @@
+/**
+ * Styles for the EmployeeTable component.
+ */
+
+@layer components {
+   /** Scrollable elevated shell around the table. */
+   .table-shell {
+      @apply overflow-x-auto rounded-2xl border border-surface-200 bg-white shadow-xs;
+   }
+
+   /** Table layout with divided rows. */
+   .data-table {
+      @apply min-w-full divide-y divide-surface-200 text-left text-sm;
+   }
+
+   /** Uppercase column header and its cell paddings. */
+   .table-head {
+      @apply bg-surface-50 text-xs font-semibold uppercase tracking-wide text-ink-600;
+   }
+
+   .table-head-cell {
+      @apply px-5 py-3.5;
+   }
+
+   .table-head-cell-right {
+      @apply px-5 py-3.5 text-right;
+   }
+
+   /** Body row group with a hover cue. */
+   .table-body {
+      @apply divide-y divide-surface-100;
+   }
+
+   .table-row {
+      @apply hover:bg-surface-50/70;
+   }
+
+   /** Body cell variants. */
+   .table-cell {
+      @apply px-5 py-4;
+   }
+
+   .table-cell-emphasis {
+      @apply px-5 py-4 text-ink-700;
+   }
+
+   .table-cell-muted {
+      @apply px-5 py-4 text-xs text-ink-600;
+   }
+
+   .table-cell-right {
+      @apply px-5 py-4 text-right;
+   }
+
+   .table-primary {
+      @apply font-semibold text-ink-900;
+   }
+
+   /** Cell spanning the table when no rows match. */
+   .table-empty {
+      @apply px-5 py-10 text-center text-sm text-ink-600;
+   }
+
+   /** Status pill and its verified/pending modifiers. */
+   .status-badge {
+      @apply inline-flex rounded-full px-2.5 py-1 text-xs font-semibold;
+   }
+
+   .status-verified {
+      @apply bg-emerald-50 text-emerald-700;
+   }
+
+   .status-pending {
+      @apply bg-amber-50 text-amber-700;
+   }
+}

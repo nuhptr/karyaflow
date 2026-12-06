@@ -1,0 +1,110 @@
+/**
+ * Styles for the authenticated application shell: frame, sidebar, and top bar.
+ * Used by layouts/default.vue only.
+ */
+
+@layer components {
+   /** Root frame filling the viewport. */
+   .app-shell {
+      @apply flex min-h-screen bg-surface-50 text-ink-900;
+   }
+
+   /** Column holding the top bar and main content. */
+   .app-body {
+      @apply flex min-w-0 flex-1 flex-col;
+   }
+
+   /** Centered content region with responsive gutters. */
+   .app-main {
+      @apply mx-auto w-full max-w-7xl flex-1 p-4 sm:p-6 lg:p-8;
+   }
+
+   /** Mobile scrim behind the open sidebar. */
+   .sidebar-scrim {
+      @apply fixed inset-0 z-30 bg-slate-900/40 lg:hidden;
+   }
+
+   /** Sidebar panel with mobile slide transition. */
+   .sidebar-panel {
+      @apply fixed inset-y-0 left-0 z-40 flex w-64 shrink-0 flex-col border-r border-surface-200 bg-white transition-transform lg:static lg:translate-x-0;
+   }
+
+   /** Visible and hidden sidebar states on small screens. */
+   .sidebar-open {
+      @apply translate-x-0;
+   }
+
+   .sidebar-closed {
+      @apply -translate-x-full;
+   }
+
+   /** Sidebar brand row, logo tile, and wordmark. */
+   .sidebar-brand {
+      @apply flex h-16 items-center gap-3 border-b border-surface-200 px-6;
+   }
+
+   .sidebar-logo {
+      @apply flex size-9 shrink-0 items-center justify-center rounded-xl bg-brand-600 text-sm font-bold text-white;
+   }
+
+   .sidebar-wordmark {
+      @apply text-lg font-bold tracking-tight text-ink-900;
+   }
+
+   /** Primary navigation list and its link states. */
+   .sidebar-nav {
+      @apply flex-1 space-y-1 p-4;
+   }
+
+   .sidebar-link {
+      @apply flex items-center rounded-xl px-3.5 py-2.5 text-sm font-medium transition;
+   }
+
+   .sidebar-link-active {
+      @apply bg-brand-50 text-brand-700;
+   }
+
+   .sidebar-link-idle {
+      @apply text-ink-600 hover:bg-surface-100 hover:text-ink-900;
+   }
+
+   /** Sidebar footer note. */
+   .sidebar-footer {
+      @apply border-t border-surface-200 p-4 text-xs text-ink-600;
+   }
+
+   /** Sticky top bar and its control groups. */
+   .topbar {
+      @apply sticky top-0 z-20 flex h-16 items-center justify-between border-b border-surface-200 bg-white/90 px-4 backdrop-blur-xs sm:px-6;
+   }
+
+   .topbar-group {
+      @apply flex items-center gap-3;
+   }
+
+   .topbar-menu {
+      @apply inline-flex size-9 items-center justify-center rounded-lg border border-surface-200 text-ink-700 transition hover:bg-surface-100 lg:hidden;
+   }
+
+   .topbar-label {
+      @apply text-sm font-medium text-ink-600;
+   }
+
+   /** Signed-in identity block and its text roles. */
+   .topbar-user {
+      @apply hidden text-right sm:block;
+   }
+
+   .topbar-user-name {
+      @apply text-sm font-semibold text-ink-900;
+   }
+
+   .topbar-user-email {
+      @apply text-xs text-ink-600;
+   }
+
+   /** Compact sign-out action in the top bar. */
+   .topbar-action {
+      @apply rounded-xl border border-surface-200 px-3.5 py-2 text-xs font-semibold text-ink-700 transition hover:bg-surface-100;
+   }
+}
