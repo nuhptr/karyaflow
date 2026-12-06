@@ -25,6 +25,8 @@ type Config struct {
  * defaults when the server boots up.
  */
 func Load() Config {
+	loadDotEnv(".env", "backend/.env")
+
 	port := getEnv("PORT", "8080")
 	corsOrigin := getEnv("CORS_ORIGIN", "http://localhost:3000")
 	dataFile := os.Getenv("DATA_FILE")

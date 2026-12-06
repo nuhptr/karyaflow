@@ -14,7 +14,7 @@
 
 | Module | Purpose |
 | --- | --- |
-| `layouts/default.css` | App shell, sidebar, top bar |
+| `layouts/default.css` | Floating canvas shell and mobile top bar |
 | `layouts/auth.css` | Auth backdrop, brand block, panel |
 | `pages/base.css` | Page section rhythm, alerts, loading, empty states |
 | `pages/companies.css` | Companies listing grid |
@@ -23,6 +23,7 @@
 | `pages/teams.css` | Team card grid |
 | `pages/roles.css` | Role card grid |
 | `pages/auth.css` | Login/register titles, form, footer |
+| `components/sidebar.css` | Navigation sidebar, section labels, and pinned user profile card |
 | `components/buttons.css` | Interchangeable button variants |
 | `components/forms.css` | Fields, form grids, checkbox, action rows |
 | `components/cards.css` | Entity cards, avatars, stat cards, responsibility list |

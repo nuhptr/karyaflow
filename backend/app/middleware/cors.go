@@ -13,7 +13,7 @@ import (
  */
 func CORS(allowedOrigin string) gin.HandlerFunc {
 	origins := make(map[string]struct{})
-	for _, entry := range strings.Split(allowedOrigin, ",") {
+	for entry := range strings.SplitSeq(allowedOrigin, ",") {
 		if trimmed := strings.TrimSpace(entry); trimmed != "" {
 			origins[trimmed] = struct{}{}
 		}

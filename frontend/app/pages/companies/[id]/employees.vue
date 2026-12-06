@@ -69,7 +69,8 @@ async function handleDelete(employee: Employee): Promise<void> {
    <section class="page-section">
       <div class="page-heading">
          <div>
-            <h1 class="page-title">Employees</h1>
+            <CompanyBreadcrumb :company-id="companyId" current-section="Employees" link-company />
+            <h1 class="page-title-offset">Employees</h1>
             <p class="page-description">Search, filter, and manage company staff.</p>
          </div>
          <button

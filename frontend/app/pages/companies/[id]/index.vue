@@ -24,34 +24,13 @@ onMounted(async () => {
       employeeStore.fetchEmployees({ company_id: companyId.value }),
    ])
 })
-
-/** Builds quick-navigation cards linking to employees, teams, and roles management views. */
-const quickLinks = computed(() => [
-   {
-      title: 'Manage Employees',
-      description: 'Search, filter, onboard, and update employee profiles.',
-      to: `/companies/${companyId.value}/employees`,
-   },
-   {
-      title: 'Manage Teams',
-      description: 'Organize departments and functional squads.',
-      to: `/companies/${companyId.value}/teams`,
-   },
-   {
-      title: 'Manage Roles',
-      description: 'Define job titles and role responsibilities.',
-      to: `/companies/${companyId.value}/roles`,
-   },
-])
 </script>
 
 <template>
    <section class="page-section-spacious">
       <div class="page-heading">
          <div>
-            <NuxtLink to="/" class="page-back-link">
-               &larr; All companies
-            </NuxtLink>
+            <CompanyBreadcrumb :company-id="companyId" current-section="Overview" />
             <h1 class="page-title-offset">
                {{ companyStore.activeCompany?.name || `Company #${companyId}` }}
             </h1>
@@ -59,23 +38,38 @@ const quickLinks = computed(() => [
       </div>
 
       <div class="grid-stats">
-         <StatCard label="Total Employees" :value="employeeStore.employees.length" accent="brand" />
-         <StatCard label="Verified Staff" :value="employeeStore.verifiedCount" accent="emerald" />
-         <StatCard label="Teams" :value="teamStore.teams.length" accent="sky" />
-         <StatCard label="Roles" :value="roleStore.roles.length" accent="amber" />
+         <StatCard
+            label="Total Employees"
+            :value="employeeStore.employees.length"
+            hint="Active workspace staff"
+            accent="brand"
+         />
+         <StatCard
+            label="Verified Staff"
+            :value="employeeStore.verifiedCount"
+            hint="Completed verification"
+            accent="emerald"
+         />
+         <StatCard
+            label="Teams"
+            :value="teamStore.teams.length"
+            hint="Departments & squads"
+            accent="sky"
+         />
+         <StatCard
+            label="Roles"
+            :value="roleStore.roles.length"
+            hint="Defined positions"
+            accent="amber"
+         />
       </div>
 
-      <div class="grid-shortcuts">
-         <NuxtLink
-            v-for="link in quickLinks"
-            :key="link.to"
-            :to="link.to"
-            class="shortcut-card"
-         >
-            <h2 class="card-title">{{ link.title }}</h2>
-            <p class="shortcut-description">{{ link.description }}</p>
-            <span class="shortcut-action">Open &rarr;</span>
-         </NuxtLink>
-      </div>
+      <OverviewTables
+         :company-id="companyId"
+         :employees="employeeStore.employees"
+         :teams="teamStore.teams"
+         :roles="roleStore.roles"
+         :responsibilities-by-role="roleStore.responsibilitiesByRole"
+      />
    </section>
 </template>
