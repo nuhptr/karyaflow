@@ -29,8 +29,8 @@ export const useRoleStore = defineStore('role', () => {
       try {
          roles.value = await service.listByCompany(companyId)
          await Promise.all(roles.value.map((role) => fetchResponsibilities(role.id)))
-      } catch (err) {
-         error.value = extractApiError(err, 'Failed to load roles')
+      } catch (requestError) {
+         error.value = extractApiError(requestError, 'Failed to load roles')
       } finally {
          loading.value = false
       }
@@ -44,8 +44,8 @@ export const useRoleStore = defineStore('role', () => {
          roles.value = [created, ...roles.value]
          initRoleBucket(created.id)
          return created
-      } catch (err) {
-         error.value = extractApiError(err, 'Failed to create role')
+      } catch (requestError) {
+         error.value = extractApiError(requestError, 'Failed to create role')
          return null
       }
    }
@@ -57,8 +57,8 @@ export const useRoleStore = defineStore('role', () => {
          const updated = await service.update(roleId, payload)
          roles.value = roles.value.map((role) => (role.id === roleId ? updated : role))
          return updated
-      } catch (err) {
-         error.value = extractApiError(err, 'Failed to update role')
+      } catch (requestError) {
+         error.value = extractApiError(requestError, 'Failed to update role')
          return null
       }
    }
@@ -71,8 +71,8 @@ export const useRoleStore = defineStore('role', () => {
          roles.value = roles.value.filter((role) => role.id !== roleId)
          clearRoleBucket(roleId)
          return true
-      } catch (err) {
-         error.value = extractApiError(err, 'Failed to delete role')
+      } catch (requestError) {
+         error.value = extractApiError(requestError, 'Failed to delete role')
          return false
       }
    }
@@ -83,7 +83,6 @@ export const useRoleStore = defineStore('role', () => {
       loading,
       error,
       fetchRoles,
-      fetchResponsibilities,
       createRole,
       updateRole,
       removeRole,

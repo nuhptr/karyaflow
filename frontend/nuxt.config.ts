@@ -1,14 +1,18 @@
 import tailwindcss from '@tailwindcss/vite'
 
 /**
- * Nuxt 4 configuration for the KaryaFlow HRIS frontend.
+ * Nuxt 4 configuration for the Karyaflow HRIS frontend.
  */
 export default defineNuxtConfig({
    compatibilityDate: '2025-07-15',
    devtools: { enabled: true },
    modules: ['@pinia/nuxt'],
-   components: [{ path: '~/components', pathPrefix: false }],
-   css: ['~/assets/css/main.css'],
+   dir: {
+      layouts: 'views/layouts',
+      pages: 'views/pages',
+   },
+   components: [{ path: '~/views/components', pathPrefix: false }],
+   css: ['~/styles/main.css'],
    vite: {
       plugins: [tailwindcss()],
    },
@@ -23,7 +27,8 @@ export default defineNuxtConfig({
    },
    app: {
       head: {
-         title: 'KaryaFlow — HRIS Platform',
+         title: 'Karyaflow — HRIS Platform',
+         link: [{ rel: 'icon', type: 'image/svg+xml', href: '/logo.svg' }],
          meta: [
             { name: 'viewport', content: 'width=device-width, initial-scale=1' },
             {

@@ -15,12 +15,14 @@ export function createTeamFormState(store: ITeamFormStore, companyId: Ref<number
    const editingTeam = ref<Team | null>(null)
    const formName = ref('')
    const formIcon = ref('')
+   const validationError = ref<string | null>(null)
 
    /** Opens the team modal in create mode with blank fields. */
    function openCreate(): void {
       editingTeam.value = null
       formName.value = ''
       formIcon.value = ''
+      validationError.value = null
       modalOpen.value = true
    }
 
@@ -29,13 +31,19 @@ export function createTeamFormState(store: ITeamFormStore, companyId: Ref<number
       editingTeam.value = team
       formName.value = team.name
       formIcon.value = team.icon ?? ''
+      validationError.value = null
       modalOpen.value = true
    }
 
    /** Creates or updates a company team and closes the modal when saved. */
    async function handleSubmit(): Promise<void> {
+      validationError.value = null
       const name = formName.value.trim()
-      if (!name) return
+
+      if (!name) {
+         validationError.value = 'Team name is required.'
+         return
+      }
       const icon = formIcon.value.trim() || undefined
       const result = editingTeam.value
          ? await store.updateTeam(editingTeam.value.id, { name, icon })
@@ -54,6 +62,7 @@ export function createTeamFormState(store: ITeamFormStore, companyId: Ref<number
       editingTeam,
       formName,
       formIcon,
+      validationError,
       openCreate,
       openEdit,
       handleSubmit,

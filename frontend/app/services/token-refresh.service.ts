@@ -74,9 +74,9 @@ export function createTokenRefresher(): ITokenRefresher {
    const existing = appRefreshers.get(nuxtApp)
    if (existing) return existing
 
-   const config = useRuntimeConfig()
+   const runtimeConfiguration = useRuntimeConfig()
 
-   const baseURL = String(config.public.apiBase || 'http://localhost:8080/api/v1')
+   const baseURL = String(runtimeConfiguration.public.apiBase || 'http://localhost:8080/api/v1')
 
    const refresher = new CookieTokenRefresher(baseURL)
    appRefreshers.set(nuxtApp, refresher)

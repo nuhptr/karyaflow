@@ -1,0 +1,40 @@
+/**
+ * Styles for the authentication layout: backdrop, brand block, and form panel.
+ * Used by layouts/auth.vue only.
+ */
+
+@layer components {
+   /** Centered neutral canvas for sign-in and sign-up screens. */
+   .auth-layout {
+      @apply flex h-dvh items-center justify-center overflow-y-auto overscroll-contain bg-surface-50 p-4;
+   }
+
+   /** Width constraint for the authentication card. */
+   .auth-layout-content {
+      @apply w-full max-w-md;
+   }
+
+   /** Brand header above the authentication panel. */
+   .auth-brand-block {
+      @apply mb-7 text-center;
+   }
+
+   /** Brand logo tile. */
+   .auth-brand-mark {
+      @apply mx-auto mb-3 block size-10;
+   }
+
+   /** Product name and tagline below the brand tile. */
+   .auth-brand-title {
+      @apply text-xl font-bold tracking-tight text-ink-900;
+   }
+
+   .auth-brand-description {
+      @apply mt-1 text-sm text-ink-600;
+   }
+
+   /** Elevated card wrapping the authentication form. */
+   .auth-panel {
+      @apply rounded-2xl border border-surface-200 bg-white p-6 shadow-xs sm:p-8;
+   }
+}

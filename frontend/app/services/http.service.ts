@@ -20,9 +20,9 @@ export interface IHttpClient {
 type RequestMethod = 'GET' | 'POST' | 'PUT' | 'DELETE'
 
 /** Detects an HTTP 401 response thrown by ofetch without relying on concrete error classes. */
-function isUnauthorized(err: unknown): boolean {
-   if (typeof err !== 'object' || err === null) return false
-   const candidate = err as { response?: { status?: number } }
+function isUnauthorized(caughtError: unknown): boolean {
+   if (typeof caughtError !== 'object' || caughtError === null) return false
+   const candidate = caughtError as { response?: { status?: number } }
    return candidate.response?.status === 401
 }
 
@@ -68,9 +68,9 @@ export class FetchHttpClient implements IHttpClient {
    ): Promise<TResponse> {
       try {
          return await this.send<TResponse>(method, path, body, query)
-      } catch (err) {
-         if (path === REFRESH_PATH || !isUnauthorized(err)) throw err
-         if (!(await this.onUnauthorized())) throw err
+      } catch (requestError) {
+         if (path === REFRESH_PATH || !isUnauthorized(requestError)) throw requestError
+         if (!(await this.onUnauthorized())) throw requestError
          return this.send<TResponse>(method, path, body, query)
       }
    }
@@ -98,8 +98,8 @@ export class FetchHttpClient implements IHttpClient {
 
 /** Creates an `IHttpClient` wired to runtime config and the app-scoped token refresher. */
 export function createHttpClient(): IHttpClient {
-   const config = useRuntimeConfig()
-   const baseURL = String(config.public.apiBase || 'http://localhost:8080/api/v1')
+   const runtimeConfiguration = useRuntimeConfig()
+   const baseURL = String(runtimeConfiguration.public.apiBase || 'http://localhost:8080/api/v1')
    const refresher = createTokenRefresher()
    return new FetchHttpClient(
       baseURL,

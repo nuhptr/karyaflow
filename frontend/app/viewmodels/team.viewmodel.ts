@@ -18,8 +18,8 @@ export const useTeamStore = defineStore('team', () => {
       error.value = null
       try {
          teams.value = await service.listByCompany(companyId)
-      } catch (err) {
-         error.value = extractApiError(err, 'Failed to load teams')
+      } catch (requestError) {
+         error.value = extractApiError(requestError, 'Failed to load teams')
       } finally {
          loading.value = false
       }
@@ -32,8 +32,8 @@ export const useTeamStore = defineStore('team', () => {
          const created = await service.create(payload)
          teams.value = [created, ...teams.value]
          return created
-      } catch (err) {
-         error.value = extractApiError(err, 'Failed to create team')
+      } catch (requestError) {
+         error.value = extractApiError(requestError, 'Failed to create team')
          return null
       }
    }
@@ -45,8 +45,8 @@ export const useTeamStore = defineStore('team', () => {
          const updated = await service.update(teamId, payload)
          teams.value = teams.value.map((team) => (team.id === teamId ? updated : team))
          return updated
-      } catch (err) {
-         error.value = extractApiError(err, 'Failed to update team')
+      } catch (requestError) {
+         error.value = extractApiError(requestError, 'Failed to update team')
          return null
       }
    }
@@ -58,8 +58,8 @@ export const useTeamStore = defineStore('team', () => {
          await service.remove(teamId)
          teams.value = teams.value.filter((team) => team.id !== teamId)
          return true
-      } catch (err) {
-         error.value = extractApiError(err, 'Failed to delete team')
+      } catch (requestError) {
+         error.value = extractApiError(requestError, 'Failed to delete team')
          return false
       }
    }

@@ -28,8 +28,8 @@ export const useEmployeeStore = defineStore('employee', () => {
       error.value = null
       try {
          employees.value = await service.list(filter)
-      } catch (err) {
-         error.value = extractApiError(err, 'Failed to load employees')
+      } catch (requestError) {
+         error.value = extractApiError(requestError, 'Failed to load employees')
       } finally {
          loading.value = false
       }
@@ -42,8 +42,8 @@ export const useEmployeeStore = defineStore('employee', () => {
          const created = await service.create(payload)
          employees.value = [created, ...employees.value]
          return created
-      } catch (err) {
-         error.value = extractApiError(err, 'Failed to create employee')
+      } catch (requestError) {
+         error.value = extractApiError(requestError, 'Failed to create employee')
          return null
       }
    }
@@ -60,8 +60,8 @@ export const useEmployeeStore = defineStore('employee', () => {
             employee.id === employeeId ? updated : employee
          )
          return updated
-      } catch (err) {
-         error.value = extractApiError(err, 'Failed to update employee')
+      } catch (requestError) {
+         error.value = extractApiError(requestError, 'Failed to update employee')
          return null
       }
    }
@@ -73,8 +73,8 @@ export const useEmployeeStore = defineStore('employee', () => {
          await service.remove(employeeId)
          employees.value = employees.value.filter((employee) => employee.id !== employeeId)
          return true
-      } catch (err) {
-         error.value = extractApiError(err, 'Failed to delete employee')
+      } catch (requestError) {
+         error.value = extractApiError(requestError, 'Failed to delete employee')
          return false
       }
    }

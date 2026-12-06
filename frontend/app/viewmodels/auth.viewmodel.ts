@@ -37,8 +37,8 @@ export const useAuthStore = defineStore('auth', () => {
          saveSessionCookies(cookies, session)
          user.value = session.user
          return true
-      } catch (err) {
-         error.value = extractApiError(err, 'Invalid email or password')
+      } catch (requestError) {
+         error.value = extractApiError(requestError, 'Invalid email or password')
          return false
       } finally {
          loading.value = false
@@ -55,8 +55,8 @@ export const useAuthStore = defineStore('auth', () => {
          saveSessionCookies(cookies, session)
          user.value = session.user
          return true
-      } catch (err) {
-         error.value = extractApiError(err, 'Registration failed')
+      } catch (requestError) {
+         error.value = extractApiError(requestError, 'Registration failed')
          return false
       } finally {
          loading.value = false

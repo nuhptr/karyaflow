@@ -27,8 +27,8 @@ export function createResponsibilityActions(service: IRoleService, error: Ref<st
          const currentList = responsibilitiesByRole.value[payload.role_id] ?? []
          responsibilitiesByRole.value[payload.role_id] = [...currentList, created]
          return created
-      } catch (err) {
-         error.value = extractApiError(err, 'Failed to add responsibility')
+      } catch (requestError) {
+         error.value = extractApiError(requestError, 'Failed to add responsibility')
          return null
       }
    }
@@ -43,8 +43,8 @@ export function createResponsibilityActions(service: IRoleService, error: Ref<st
             (responsibility) => responsibility.id !== responsibilityId
          )
          return true
-      } catch (err) {
-         error.value = extractApiError(err, 'Failed to delete responsibility')
+      } catch (requestError) {
+         error.value = extractApiError(requestError, 'Failed to delete responsibility')
          return false
       }
    }
