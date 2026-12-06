@@ -13,14 +13,14 @@ import (
 
 const defaultQueryTimeout = 10 * time.Second
 
-/** counterDoc tracks atomic int64 sequences per MongoDB collection. */
-type counterDoc struct {
-	ID  string `bson:"_id"`
-	Seq int64  `bson:"seq"`
+/** counterDocument tracks atomic int64 sequences per MongoDB collection. */
+type counterDocument struct {
+	ID       string `bson:"_id"`
+	Sequence int64  `bson:"seq"`
 }
 
 /**
- * Store implements all KaryaFlow repository interfaces backed by MongoDB Atlas
+ * Store implements all Karyaflow repository interfaces backed by MongoDB Atlas
  * using parameterized BSON filters and atomic ID sequences.
  */
 type Store struct {
@@ -33,32 +33,37 @@ type Store struct {
  * NewStore connects to MongoDB Atlas, verifies connectivity with a ping,
  * and ensures required unique indexes exist before returning the store.
  */
-func NewStore(ctx context.Context, uri, dbName string) (*Store, error) {
-	clientOpts := options.Client().ApplyURI(uri)
-	client, err := mongo.Connect(clientOpts)
-	if err != nil {
-		return nil, fmt.Errorf("connect mongo: %w", err)
+func NewStore(requestContext context.Context, uri, databaseName string) (*Store, error) {
+	clientOptions := options.Client().ApplyURI(uri)
+	client, connectError := mongo.Connect(clientOptions)
+	if connectError != nil {
+		return nil, fmt.Errorf("connect mongo: %w", connectError)
 	}
-	if err := client.Ping(ctx, readpref.Primary()); err != nil {
-		_ = client.Disconnect(ctx)
-		return nil, fmt.Errorf("ping mongo: %w", err)
+
+	if pingError := client.Ping(requestContext, readpref.Primary()); pingError != nil {
+		_ = client.Disconnect(requestContext)
+
+		return nil, fmt.Errorf("ping mongo: %w", pingError)
 	}
 
 	store := &Store{
 		client:   client,
-		database: client.Database(dbName),
+		database: client.Database(databaseName),
 		timeout:  defaultQueryTimeout,
 	}
-	if err := store.ensureIndexes(ctx); err != nil {
-		_ = client.Disconnect(ctx)
-		return nil, fmt.Errorf("ensure mongo indexes: %w", err)
+
+	if indexError := store.ensureIndexes(requestContext); indexError != nil {
+		_ = client.Disconnect(requestContext)
+
+		return nil, fmt.Errorf("ensure mongo indexes: %w", indexError)
 	}
+
 	return store, nil
 }
 
 /** Close gracefully disconnects the underlying MongoDB client during shutdown. */
-func (store *Store) Close(ctx context.Context) error {
-	return store.client.Disconnect(ctx)
+func (store *Store) Close(requestContext context.Context) error {
+	return store.client.Disconnect(requestContext)
 }
 
 /** queryContext creates a bounded timeout context for individual DB operations. */
@@ -72,18 +77,21 @@ func (store *Store) collection(name string) *mongo.Collection {
 }
 
 /** ensureIndexes creates the unique email index and TTL indexes for token expiry cleanup. */
-func (store *Store) ensureIndexes(ctx context.Context) error {
+func (store *Store) ensureIndexes(requestContext context.Context) error {
 	indexModels := []mongo.IndexModel{
 		{Keys: bson.D{{Key: "email", Value: 1}}, Options: options.Index().SetUnique(true)},
 		{Keys: bson.D{{Key: "expires_at", Value: 1}}, Options: options.Index().SetExpireAfterSeconds(0)},
 		{Keys: bson.D{{Key: "expires_at", Value: 1}}, Options: options.Index().SetExpireAfterSeconds(0)},
 	}
+
 	collections := []string{"users", "token_denylist", "refresh_tokens"}
+
 	for position, collection := range collections {
-		if _, err := store.collection(collection).Indexes().CreateOne(ctx, indexModels[position]); err != nil {
-			return err
+		if _, indexError := store.collection(collection).Indexes().CreateOne(requestContext, indexModels[position]); indexError != nil {
+			return indexError
 		}
 	}
+
 	return nil
 }
 
@@ -91,17 +99,18 @@ func (store *Store) ensureIndexes(ctx context.Context) error {
  * nextID atomically increments and returns an int64 sequence value for
  * the given collection name using the counters collection.
  */
-func (store *Store) nextID(ctx context.Context, counterName string) (int64, error) {
+func (store *Store) nextID(requestContext context.Context, counterName string) (int64, error) {
 	filter := bson.D{{Key: "_id", Value: counterName}}
 	update := bson.D{{Key: "$inc", Value: bson.D{{Key: "seq", Value: int64(1)}}}}
-	opts := options.FindOneAndUpdate().
+	updateOptions := options.FindOneAndUpdate().
 		SetUpsert(true).
 		SetReturnDocument(options.After)
 
-	var doc counterDoc
-	err := store.collection("counters").FindOneAndUpdate(ctx, filter, update, opts).Decode(&doc)
-	if err != nil {
-		return 0, err
+	var document counterDocument
+	decodeError := store.collection("counters").FindOneAndUpdate(requestContext, filter, update, updateOptions).Decode(&document)
+	if decodeError != nil {
+		return 0, decodeError
 	}
-	return doc.Seq, nil
+
+	return document.Sequence, nil
 }

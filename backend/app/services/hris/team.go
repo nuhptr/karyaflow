@@ -1,108 +1,92 @@
 package hris
 
 import (
-	"errors"
-
 	"github.com/nuhptr/karyaflow/backend/app/models"
 	"github.com/nuhptr/karyaflow/backend/app/repositories"
 	"github.com/nuhptr/karyaflow/backend/app/services/shared"
 )
 
-/**
- * TeamService handles team CRUD operations while enforcing company ownership.
- */
+/** TeamService handles team CRUD operations while enforcing company ownership. */
 type TeamService struct {
 	teams     repositories.TeamRepository
 	companies *CompanyService
 }
 
-/**
- * NewTeamService constructs a TeamService with injected team and company dependencies.
- */
+/** NewTeamService constructs a TeamService with injected team and company dependencies. */
 func NewTeamService(teams repositories.TeamRepository, companies *CompanyService) *TeamService {
 	return &TeamService{teams: teams, companies: companies}
 }
 
-/**
- * List returns all teams under companyID after verifying caller ownership.
- */
-func (svc *TeamService) List(ownerID, companyID int64) ([]models.Team, error) {
-	if err := shared.ValidatePositiveID(companyID, "company_id"); err != nil {
-		return nil, err
+/** List returns all teams under companyID after verifying caller ownership. */
+func (service *TeamService) List(ownerID, companyID int64) ([]models.Team, error) {
+	if ownershipError := service.companies.RequireOwned(ownerID, companyID); ownershipError != nil {
+		return nil, ownershipError
 	}
-	if err := svc.companies.VerifyOwnership(ownerID, companyID); err != nil {
-		return nil, err
-	}
-	return svc.teams.ListTeamsByCompany(companyID), nil
+
+	return service.teams.ListTeamsByCompany(companyID), nil
 }
 
-/**
- * Create validates team fields, checks company ownership, and creates a team.
- */
-func (svc *TeamService) Create(ownerID int64, req models.TeamRequest) (models.Team, error) {
-	if err := shared.ValidatePositiveID(req.CompanyID, "company_id"); err != nil {
-		return models.Team{}, err
+/** Create validates team fields, checks company ownership, and creates a team. */
+func (service *TeamService) Create(ownerID int64, request models.TeamRequest) (models.Team, error) {
+	if ownershipError := service.companies.RequireOwned(ownerID, request.CompanyID); ownershipError != nil {
+		return models.Team{}, ownershipError
 	}
-	if err := svc.companies.VerifyOwnership(ownerID, req.CompanyID); err != nil {
-		return models.Team{}, err
+
+	name, icon, validationError := validateTeamFields(request)
+	if validationError != nil {
+		return models.Team{}, validationError
 	}
-	name, err := shared.ValidateRequired(req.Name, "name", 100)
-	if err != nil {
-		return models.Team{}, err
-	}
-	icon, err := shared.ValidateOptional(req.Icon, "icon", 250)
-	if err != nil {
-		return models.Team{}, err
-	}
-	return svc.teams.CreateTeam(models.Team{
-		CompanyID: req.CompanyID, Name: name, Icon: icon,
+
+	return service.teams.CreateTeam(models.Team{
+		CompanyID: request.CompanyID, Name: name, Icon: icon,
 	})
 }
 
-/**
- * Update verifies team ownership and updates its name and icon.
- */
-func (svc *TeamService) Update(ownerID, teamID int64, req models.TeamRequest) (models.Team, error) {
-	existing, err := svc.findOwned(ownerID, teamID)
-	if err != nil {
-		return models.Team{}, err
+/** Update verifies team ownership and updates its name and icon. */
+func (service *TeamService) Update(ownerID, teamID int64, request models.TeamRequest) (models.Team, error) {
+	existing, lookupError := service.findOwned(ownerID, teamID)
+	if lookupError != nil {
+		return models.Team{}, lookupError
 	}
-	name, err := shared.ValidateRequired(req.Name, "name", 100)
-	if err != nil {
-		return models.Team{}, err
+
+	name, icon, validationError := validateTeamFields(request)
+	if validationError != nil {
+		return models.Team{}, validationError
 	}
-	icon, err := shared.ValidateOptional(req.Icon, "icon", 250)
-	if err != nil {
-		return models.Team{}, err
-	}
-	return svc.teams.UpdateTeam(models.Team{
+
+	return service.teams.UpdateTeam(models.Team{
 		ID: existing.ID, CompanyID: existing.CompanyID, Name: name, Icon: icon,
 	})
 }
 
-/**
- * Delete verifies team ownership and removes the team record.
- */
-func (svc *TeamService) Delete(ownerID, teamID int64) error {
-	if _, err := svc.findOwned(ownerID, teamID); err != nil {
-		return err
+/** Delete verifies team ownership and removes the team record. */
+func (service *TeamService) Delete(ownerID, teamID int64) error {
+	if _, lookupError := service.findOwned(ownerID, teamID); lookupError != nil {
+		return lookupError
 	}
-	return svc.teams.DeleteTeam(teamID)
+
+	return service.teams.DeleteTeam(teamID)
 }
 
-/**
- * findOwned loads a team and checks that its parent company is owned by ownerID.
- */
-func (svc *TeamService) findOwned(ownerID, teamID int64) (models.Team, error) {
-	team, err := svc.teams.FindTeamByID(teamID)
-	if err != nil {
-		if errors.Is(err, repositories.ErrNotFound) {
-			return models.Team{}, shared.ErrNotFound
-		}
-		return models.Team{}, err
+/** findOwned loads a team and checks that its parent company is owned by ownerID. */
+func (service *TeamService) findOwned(ownerID, teamID int64) (models.Team, error) {
+	return findOwnedByCompany(
+		ownerID, teamID, service.teams.FindTeamByID,
+		func(team models.Team) int64 { return team.CompanyID }, service.companies,
+	)
+}
+
+/** validateTeamFields validates and normalizes team name and icon fields. */
+func validateTeamFields(request models.TeamRequest) (string, string, error) {
+	name, nameError := shared.ValidateRequired(request.Name, "name", 100)
+	if nameError != nil {
+		return "", "", nameError
 	}
-	if err := svc.companies.VerifyOwnership(ownerID, team.CompanyID); err != nil {
-		return models.Team{}, err
+
+	icon, iconError := shared.ValidateOptional(request.Icon, "icon", 250)
+	if iconError != nil {
+		return "", "", iconError
 	}
-	return team, nil
+
+	return name, icon, nil
 }

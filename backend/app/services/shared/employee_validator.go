@@ -11,63 +11,63 @@ import (
  */
 func ValidateAndBuildEmployee(
 	companyID int64,
-	req models.EmployeeRequest,
+	request models.EmployeeRequest,
 	teams repositories.TeamRepository,
 	roles repositories.RoleRepository,
 ) (models.Employee, error) {
-	name, err := ValidateRequired(req.Name, "name", 120)
-	if err != nil {
-		return models.Employee{}, err
+	name, nameError := ValidateRequired(request.Name, "name", 120)
+	if nameError != nil {
+		return models.Employee{}, nameError
 	}
 
-	email, err := ValidateEmail(req.Email)
-	if err != nil {
-		return models.Employee{}, err
+	email, emailError := ValidateEmail(request.Email)
+	if emailError != nil {
+		return models.Employee{}, emailError
 	}
 
-	gender, err := ValidateGender(req.Gender)
-	if err != nil {
-		return models.Employee{}, err
+	gender, genderError := ValidateGender(request.Gender)
+	if genderError != nil {
+		return models.Employee{}, genderError
 	}
 
-	if err := ValidateAge(req.Age); err != nil {
-		return models.Employee{}, err
+	if ageError := ValidateAge(request.Age); ageError != nil {
+		return models.Employee{}, ageError
 	}
 
-	phone, err := ValidateOptional(req.Phone, "phone", 30)
-	if err != nil {
-		return models.Employee{}, err
+	phone, phoneError := ValidateOptional(request.Phone, "phone", 30)
+	if phoneError != nil {
+		return models.Employee{}, phoneError
 	}
 
-	photo, err := ValidateOptional(req.Photo, "photo", 500)
-	if err != nil {
-		return models.Employee{}, err
+	photo, photoError := ValidateOptional(request.Photo, "photo", 500)
+	if photoError != nil {
+		return models.Employee{}, photoError
 	}
 
-	if req.TeamID > 0 {
-		team, err := teams.FindTeamByID(req.TeamID)
-		if err != nil || team.CompanyID != companyID {
+	if request.TeamID > 0 {
+		team, teamError := teams.FindTeamByID(request.TeamID)
+		if teamError != nil || team.CompanyID != companyID {
 			return models.Employee{}, NewValidationError("team does not belong to company")
 		}
 	}
 
-	if req.RoleID > 0 {
-		role, err := roles.FindRoleByID(req.RoleID)
-		if err != nil || role.CompanyID != companyID {
+	if request.RoleID > 0 {
+		role, roleError := roles.FindRoleByID(request.RoleID)
+		if roleError != nil || role.CompanyID != companyID {
 			return models.Employee{}, NewValidationError("role does not belong to company")
 		}
 	}
 
 	return models.Employee{
 		CompanyID: companyID,
-		TeamID:    req.TeamID,
-		RoleID:    req.RoleID,
+		TeamID:    request.TeamID,
+		RoleID:    request.RoleID,
 		Name:      name,
 		Email:     email,
 		Gender:    gender,
-		Age:       req.Age,
+		Age:       request.Age,
 		Phone:     phone,
 		Photo:     photo,
-		Verified:  req.Verified,
+		Verified:  request.Verified,
 	}, nil
 }

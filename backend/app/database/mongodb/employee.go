@@ -13,60 +13,67 @@ import (
 
 /** ListEmployeesByCompany returns all employees in companyID ordered by _id. */
 func (store *Store) ListEmployeesByCompany(companyID int64) []models.Employee {
-	ctx, cancel := store.queryContext()
+	requestContext, cancel := store.queryContext()
 	defer cancel()
 
 	filter := bson.D{{Key: "company_id", Value: companyID}}
-	findOpts := options.Find().SetSort(bson.D{{Key: "_id", Value: 1}})
-	cursor, err := store.collection("employees").Find(ctx, filter, findOpts)
-	if err != nil {
+	findOptions := options.Find().SetSort(bson.D{{Key: "_id", Value: 1}})
+	cursor, queryError := store.collection("employees").Find(requestContext, filter, findOptions)
+	if queryError != nil {
 		return make([]models.Employee, 0)
 	}
-	defer cursor.Close(ctx)
+
+	defer cursor.Close(requestContext)
 
 	result := make([]models.Employee, 0)
-	if err := cursor.All(ctx, &result); err != nil {
+
+	if decodeError := cursor.All(requestContext, &result); decodeError != nil {
 		return make([]models.Employee, 0)
 	}
+
 	return result
 }
 
 /** FindEmployeeByID retrieves an employee document from MongoDB by int64 _id. */
-func (store *Store) FindEmployeeByID(empID int64) (models.Employee, error) {
-	ctx, cancel := store.queryContext()
+func (store *Store) FindEmployeeByID(employeeID int64) (models.Employee, error) {
+	requestContext, cancel := store.queryContext()
 	defer cancel()
 
-	filter := bson.D{{Key: "_id", Value: empID}}
+	filter := bson.D{{Key: "_id", Value: employeeID}}
 	var employee models.Employee
-	err := store.collection("employees").FindOne(ctx, filter).Decode(&employee)
-	if errors.Is(err, mongo.ErrNoDocuments) {
+	queryError := store.collection("employees").FindOne(requestContext, filter).Decode(&employee)
+	if errors.Is(queryError, mongo.ErrNoDocuments) {
 		return models.Employee{}, repositories.ErrNotFound
 	}
-	return employee, err
+
+	return employee, queryError
 }
 
 /** CreateEmployee inserts a new employee document with an auto-incremented ID. */
 func (store *Store) CreateEmployee(employee models.Employee) (models.Employee, error) {
-	ctx, cancel := store.queryContext()
+	requestContext, cancel := store.queryContext()
 	defer cancel()
 
-	nextSeq, err := store.nextID(ctx, "employees")
-	if err != nil {
-		return models.Employee{}, err
+	nextSequence, sequenceError := store.nextID(requestContext, "employees")
+	if sequenceError != nil {
+		return models.Employee{}, sequenceError
 	}
+
 	now := time.Now().UTC()
-	employee.ID = nextSeq
+	employee.ID = nextSequence
 	employee.CreatedAt = now
 	employee.UpdatedAt = now
-	if _, err := store.collection("employees").InsertOne(ctx, employee); err != nil {
-		return models.Employee{}, err
+
+	if _, insertError := store.collection("employees").InsertOne(requestContext, employee); insertError != nil {
+		return models.Employee{}, insertError
 	}
+
 	return employee, nil
 }
 
 /** UpdateEmployee updates mutable employee fields and returns the updated document. */
 func (store *Store) UpdateEmployee(employee models.Employee) (models.Employee, error) {
-	ctx, cancel := store.queryContext()
+	requestContext, cancel := store.queryContext()
 	defer cancel()
 
 	filter := bson.D{{Key: "_id", Value: employee.ID}}
@@ -82,28 +89,31 @@ func (store *Store) UpdateEmployee(employee models.Employee) (models.Employee, e
 		{Key: "verified", Value: employee.Verified},
 		{Key: "updated_at", Value: time.Now().UTC()},
 	}}}
-	opts := options.FindOneAndUpdate().SetReturnDocument(options.After)
+	updateOptions := options.FindOneAndUpdate().SetReturnDocument(options.After)
 
 	var updated models.Employee
-	err := store.collection("employees").FindOneAndUpdate(ctx, filter, update, opts).Decode(&updated)
-	if errors.Is(err, mongo.ErrNoDocuments) {
+	updateError := store.collection("employees").FindOneAndUpdate(requestContext, filter, update, updateOptions).Decode(&updated)
+	if errors.Is(updateError, mongo.ErrNoDocuments) {
 		return models.Employee{}, repositories.ErrNotFound
 	}
-	return updated, err
+
+	return updated, updateError
 }
 
 /** DeleteEmployee removes an employee document by _id from MongoDB. */
-func (store *Store) DeleteEmployee(empID int64) error {
-	ctx, cancel := store.queryContext()
+func (store *Store) DeleteEmployee(employeeID int64) error {
+	requestContext, cancel := store.queryContext()
 	defer cancel()
 
-	filter := bson.D{{Key: "_id", Value: empID}}
-	res, err := store.collection("employees").DeleteOne(ctx, filter)
-	if err != nil {
-		return err
+	filter := bson.D{{Key: "_id", Value: employeeID}}
+	result, deleteError := store.collection("employees").DeleteOne(requestContext, filter)
+	if deleteError != nil {
+		return deleteError
 	}
-	if res.DeletedCount == 0 {
+
+	if result.DeletedCount == 0 {
 		return repositories.ErrNotFound
 	}
+
 	return nil
 }

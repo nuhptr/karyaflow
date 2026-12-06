@@ -11,9 +11,9 @@ import (
  * Store is a thread-safe in-memory repository fallback with optional JSON persistence.
  */
 type Store struct {
-	mu               sync.RWMutex
+	mutex            sync.RWMutex
 	filePath         string
-	seq              int64
+	sequence         int64
 	users            map[int64]models.User
 	companies        map[int64]models.Company
 	teams            map[int64]models.Team
@@ -37,11 +37,13 @@ func NewStore(filePath string) (*Store, error) {
 		employees:        make(map[int64]models.Employee),
 		refreshTokens:    make(map[string]models.RefreshToken),
 	}
+
 	if filePath != "" {
-		if err := store.load(); err != nil && !os.IsNotExist(err) {
-			return nil, err
+		if loadError := store.load(); loadError != nil && !os.IsNotExist(loadError) {
+			return nil, loadError
 		}
 	}
+
 	return store, nil
 }
 
@@ -49,6 +51,7 @@ func NewStore(filePath string) (*Store, error) {
  * nextID increments and returns the next unique integer identifier.
  */
 func (store *Store) nextID() int64 {
-	store.seq++
-	return store.seq
+	store.sequence++
+
+	return store.sequence
 }

@@ -1,118 +1,107 @@
 package auth
 
 import (
-	"encoding/json"
-	"errors"
-	"io"
+	"bytes"
 	"net/http"
 
-	"github.com/gin-gonic/gin"
+	"github.com/gofiber/fiber/v3"
 	"github.com/nuhptr/karyaflow/backend/app/controllers/shared"
 	"github.com/nuhptr/karyaflow/backend/app/middleware"
 	"github.com/nuhptr/karyaflow/backend/app/models"
-	authsvc "github.com/nuhptr/karyaflow/backend/app/services/auth"
-	"github.com/nuhptr/karyaflow/backend/app/views"
+	"github.com/nuhptr/karyaflow/backend/app/responses"
+	authservice "github.com/nuhptr/karyaflow/backend/app/services/auth"
 )
 
-/**
- * Controller handles HTTP authentication endpoints for user accounts.
- */
+/** Controller handles HTTP authentication endpoints for user accounts. */
 type Controller struct {
-	auth *authsvc.Service
+	auth *authservice.Service
 }
 
-/**
- * NewController constructs an authentication Controller backed by auth.Service.
- */
-func NewController(auth *authsvc.Service) *Controller {
+/** NewController constructs an authentication Controller backed by auth.Service. */
+func NewController(auth *authservice.Service) *Controller {
 	return &Controller{auth: auth}
 }
 
-/**
- * Register handles POST /api/v1/auth/register to create a new HRIS account.
- */
-func (ctrl *Controller) Register(ginCtx *gin.Context) {
-	var req models.RegisterRequest
-	if err := shared.DecodeJSON(ginCtx, &req); err != nil {
-		views.Error(ginCtx, http.StatusBadRequest, err.Error())
-		return
+/** Register handles POST /api/v1/auth/register to create a new HRIS account. */
+func (controller *Controller) Register(fiberContext fiber.Ctx) error {
+	var requestPayload models.RegisterRequest
+
+	if decodeError := shared.DecodeJSON(fiberContext, &requestPayload); decodeError != nil {
+		return responses.Error(fiberContext, http.StatusBadRequest, decodeError.Error())
 	}
-	authResp, err := ctrl.auth.Register(req)
-	if err != nil {
-		shared.HandleServiceError(ginCtx, err)
-		return
+
+	authResponse, serviceError := controller.auth.Register(requestPayload)
+	if serviceError != nil {
+		return shared.HandleServiceError(fiberContext, serviceError)
 	}
-	views.Created(ginCtx, authResp)
+
+	return responses.Created(fiberContext, authResponse)
 }
 
-/**
- * Login handles POST /api/v1/auth/login to authenticate credentials and issue a token pair.
- */
-func (ctrl *Controller) Login(ginCtx *gin.Context) {
-	var req models.LoginRequest
-	if err := shared.DecodeJSON(ginCtx, &req); err != nil {
-		views.Error(ginCtx, http.StatusBadRequest, err.Error())
-		return
+/** Login handles POST /api/v1/auth/login to authenticate credentials and issue a token pair. */
+func (controller *Controller) Login(fiberContext fiber.Ctx) error {
+	var requestPayload models.LoginRequest
+
+	if decodeError := shared.DecodeJSON(fiberContext, &requestPayload); decodeError != nil {
+		return responses.Error(fiberContext, http.StatusBadRequest, decodeError.Error())
 	}
-	authResp, err := ctrl.auth.Login(req)
-	if err != nil {
-		shared.HandleServiceError(ginCtx, err)
-		return
+
+	authResponse, serviceError := controller.auth.Login(requestPayload)
+	if serviceError != nil {
+		return shared.HandleServiceError(fiberContext, serviceError)
 	}
-	views.OK(ginCtx, authResp)
+
+	return responses.OK(fiberContext, authResponse)
 }
 
-/**
- * Refresh handles POST /api/v1/auth/refresh to rotate a refresh token into a new token pair.
- */
-func (ctrl *Controller) Refresh(ginCtx *gin.Context) {
-	var req models.RefreshRequest
-	if err := shared.DecodeJSON(ginCtx, &req); err != nil {
-		views.Error(ginCtx, http.StatusBadRequest, err.Error())
-		return
+/** Refresh handles POST /api/v1/auth/refresh to rotate a refresh token into a new token pair. */
+func (controller *Controller) Refresh(fiberContext fiber.Ctx) error {
+	var requestPayload models.RefreshRequest
+
+	if decodeError := shared.DecodeJSON(fiberContext, &requestPayload); decodeError != nil {
+		return responses.Error(fiberContext, http.StatusBadRequest, decodeError.Error())
 	}
-	if req.RefreshToken == "" {
-		views.Error(ginCtx, http.StatusBadRequest, "refresh_token is required")
-		return
+
+	if requestPayload.RefreshToken == "" {
+		return responses.Error(fiberContext, http.StatusBadRequest, "refresh_token is required")
 	}
-	authResp, err := ctrl.auth.Refresh(ginCtx.Request.Context(), req.RefreshToken)
-	if err != nil {
-		shared.HandleServiceError(ginCtx, err)
-		return
+
+	authResponse, serviceError := controller.auth.Refresh(fiberContext.Context(), requestPayload.RefreshToken)
+	if serviceError != nil {
+		return shared.HandleServiceError(fiberContext, serviceError)
 	}
-	views.OK(ginCtx, authResp)
+
+	return responses.OK(fiberContext, authResponse)
 }
 
-/**
- * Logout handles POST /api/v1/auth/logout by revoking the Bearer token and
- * optionally the refresh token family supplied in an optional JSON body.
- */
-func (ctrl *Controller) Logout(ginCtx *gin.Context) {
-	var req models.RefreshRequest
-	if ginCtx.Request.Body != nil {
-		decoder := json.NewDecoder(ginCtx.Request.Body)
-		decoder.DisallowUnknownFields()
-		if err := decoder.Decode(&req); err != nil && !errors.Is(err, io.EOF) {
-			views.Error(ginCtx, http.StatusBadRequest, "invalid JSON payload")
-			return
+/** Logout handles POST /api/v1/auth/logout by revoking the Bearer token and optional refresh token. */
+func (controller *Controller) Logout(fiberContext fiber.Ctx) error {
+	var requestPayload models.RefreshRequest
+
+	if len(bytes.TrimSpace(fiberContext.Body())) > 0 {
+		if decodeError := shared.DecodeJSON(fiberContext, &requestPayload); decodeError != nil {
+			return responses.Error(fiberContext, http.StatusBadRequest, decodeError.Error())
 		}
 	}
-	ctrl.auth.Logout(middleware.TokenFromContext(ginCtx), req.RefreshToken)
-	views.Message(ginCtx, http.StatusOK, "logged out successfully")
+
+	bearerToken := middleware.TokenFromContext(fiberContext)
+
+	controller.auth.Logout(bearerToken, requestPayload.RefreshToken)
+
+	return responses.Message(fiberContext, http.StatusOK, "logged out successfully")
 }
 
-/**
- * Me handles GET /api/v1/auth/me and returns the authenticated user's profile.
- */
-func (ctrl *Controller) Me(ginCtx *gin.Context) {
-	userID, valid := shared.RequireUserID(ginCtx)
-	if !valid {
-		return
+/** Me handles GET /api/v1/auth/me and returns the authenticated user's profile. */
+func (controller *Controller) Me(fiberContext fiber.Ctx) error {
+	userID, authenticated := shared.RequireUserID(fiberContext)
+	if !authenticated {
+		return responses.Error(fiberContext, http.StatusUnauthorized, "unauthorized")
 	}
-	user, err := ctrl.auth.Me(userID)
-	if err != nil {
-		shared.HandleServiceError(ginCtx, err)
-		return
+
+	user, serviceError := controller.auth.Me(userID)
+	if serviceError != nil {
+		return shared.HandleServiceError(fiberContext, serviceError)
 	}
-	views.OK(ginCtx, user)
+
+	return responses.OK(fiberContext, user)
 }

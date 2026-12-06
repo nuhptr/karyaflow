@@ -2,86 +2,76 @@ package main
 
 import (
 	"context"
-	"errors"
 	"log"
-	"net/http"
 	"os"
 	"os/signal"
 	"syscall"
 	"time"
 
-	"github.com/gin-gonic/gin"
 	"github.com/nuhptr/karyaflow/backend/app/config"
-	authctrl "github.com/nuhptr/karyaflow/backend/app/controllers/auth"
-	hrisctrl "github.com/nuhptr/karyaflow/backend/app/controllers/hris"
+	authcontroller "github.com/nuhptr/karyaflow/backend/app/controllers/auth"
+	hriscontroller "github.com/nuhptr/karyaflow/backend/app/controllers/hris"
 	"github.com/nuhptr/karyaflow/backend/app/controllers/system"
+	"github.com/nuhptr/karyaflow/backend/app/database"
 	"github.com/nuhptr/karyaflow/backend/app/middleware"
 	"github.com/nuhptr/karyaflow/backend/app/routes"
-	authsvc "github.com/nuhptr/karyaflow/backend/app/services/auth"
-	hrissvc "github.com/nuhptr/karyaflow/backend/app/services/hris"
+	authservice "github.com/nuhptr/karyaflow/backend/app/services/auth"
+	hrisservice "github.com/nuhptr/karyaflow/backend/app/services/hris"
 	"github.com/nuhptr/karyaflow/backend/app/services/security"
 )
 
-/** main boots the Gin HTTP server with DI, hardened timeouts, and graceful shutdown. */
+/**
+ * main boots the Fiber v3 HTTP server with dependency injection, PBAC
+ * middleware, hardened timeouts, and graceful shutdown.
+ */
 func main() {
-	if os.Getenv("GIN_MODE") == "" {
-		gin.SetMode(gin.ReleaseMode)
-	}
-
-	cfg := config.Load()
-	store, denylist, closeStore, err := initStore(cfg)
-	if err != nil {
-		log.Fatalf("failed to initialize repository store: %v", err)
+	configuration := config.Load()
+	store, denylist, closeStore, initError := database.Connect(configuration)
+	if initError != nil {
+		log.Fatalf("failed to initialize repository store: %v", initError)
 	}
 
 	hasher := security.NewPBKDF2Hasher()
-	tokens := security.NewJWTServiceWithDenylist(cfg.JWTSecret, 15*time.Minute, denylist)
-	refreshSvc := security.NewRefreshService(store, 7*24*time.Hour)
+	tokens := security.NewJWTServiceWithDenylist(configuration.JWTSecret, 15*time.Minute, denylist)
+	refreshService := security.NewRefreshService(store, 7*24*time.Hour)
 
-	companySvc := hrissvc.NewCompanyService(store)
-	roleSvc := hrissvc.NewRoleService(store, store, companySvc)
+	companyService := hrisservice.NewCompanyService(store)
+	roleService := hrisservice.NewRoleService(store, store, companyService)
 
-	router := routes.NewRouter(routes.Handlers{
+	application := routes.NewRouter(routes.Handlers{
 		Health:         system.NewHealthController(),
-		Auth:           authctrl.NewController(authsvc.NewService(store, hasher, tokens, refreshSvc)),
-		Company:        hrisctrl.NewCompanyController(companySvc),
-		Team:           hrisctrl.NewTeamController(hrissvc.NewTeamService(store, companySvc)),
-		Role:           hrisctrl.NewRoleController(roleSvc),
-		Responsibility: hrisctrl.NewResponsibilityController(hrissvc.NewResponsibilityService(store, roleSvc)),
-		Employee:       hrisctrl.NewEmployeeController(hrissvc.NewEmployeeService(store, store, store, companySvc)),
+		Auth:           authcontroller.NewController(authservice.NewService(store, hasher, tokens, refreshService)),
+		Company:        hriscontroller.NewCompanyController(companyService),
+		Team:           hriscontroller.NewTeamController(hrisservice.NewTeamService(store, companyService)),
+		Role:           hriscontroller.NewRoleController(roleService),
+		Responsibility: hriscontroller.NewResponsibilityController(hrisservice.NewResponsibilityService(store, roleService)),
+		Employee:       hriscontroller.NewEmployeeController(hrisservice.NewEmployeeService(store, store, store, companyService)),
 	}, routes.Options{
-		CORSOrigin: cfg.CORSOrigin,
+		CORSOrigin: configuration.CORSOrigin,
 		RateLimit:  middleware.NewRateLimiter(20, 40),
 		Tokens:     tokens,
+		Users:      store,
 	})
 
-	server := &http.Server{
-		Addr:              ":" + cfg.Port,
-		Handler:           router,
-		ReadHeaderTimeout: 5 * time.Second,
-		ReadTimeout:       10 * time.Second,
-		WriteTimeout:      15 * time.Second,
-		IdleTimeout:       60 * time.Second,
-	}
-
 	go func() {
-		log.Printf("KaryaFlow Gin backend listening on :%s", cfg.Port)
-		if serveErr := server.ListenAndServe(); serveErr != nil && !errors.Is(serveErr, http.ErrServerClosed) {
-			log.Fatalf("server error: %v", serveErr)
+		log.Printf("Karyaflow Fiber backend listening on :%s", configuration.Port)
+
+		if listenError := application.Listen(":" + configuration.Port); listenError != nil {
+			log.Fatalf("server error: %v", listenError)
 		}
 	}()
 
-	stopChan := make(chan os.Signal, 1)
-	signal.Notify(stopChan, syscall.SIGINT, syscall.SIGTERM)
-	<-stopChan
+	stopChannel := make(chan os.Signal, 1)
+	signal.Notify(stopChannel, syscall.SIGINT, syscall.SIGTERM)
+	<-stopChannel
 
-	shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	shutdownContext, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 	log.Println("shutting down server...")
 
-	if shutdownErr := server.Shutdown(shutdownCtx); shutdownErr != nil {
-		log.Printf("graceful shutdown failed: %v", shutdownErr)
+	if shutdownError := application.ShutdownWithContext(shutdownContext); shutdownError != nil {
+		log.Printf("graceful shutdown failed: %v", shutdownError)
 	}
 
-	closeStore(shutdownCtx)
+	closeStore(shutdownContext)
 }

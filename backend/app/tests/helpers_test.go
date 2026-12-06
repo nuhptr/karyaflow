@@ -3,72 +3,113 @@ package tests
 import (
 	"bytes"
 	"encoding/json"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"testing"
 	"time"
 
-	"github.com/gin-gonic/gin"
-	authctrl "github.com/nuhptr/karyaflow/backend/app/controllers/auth"
-	hrisctrl "github.com/nuhptr/karyaflow/backend/app/controllers/hris"
+	"github.com/gofiber/fiber/v3"
+	authController "github.com/nuhptr/karyaflow/backend/app/controllers/auth"
+	hrisController "github.com/nuhptr/karyaflow/backend/app/controllers/hris"
 	"github.com/nuhptr/karyaflow/backend/app/controllers/system"
+	"github.com/nuhptr/karyaflow/backend/app/database/memory"
 	"github.com/nuhptr/karyaflow/backend/app/middleware"
-	"github.com/nuhptr/karyaflow/backend/app/repositories/memory"
 	"github.com/nuhptr/karyaflow/backend/app/routes"
-	authsvc "github.com/nuhptr/karyaflow/backend/app/services/auth"
-	hrissvc "github.com/nuhptr/karyaflow/backend/app/services/hris"
+	authService "github.com/nuhptr/karyaflow/backend/app/services/auth"
+	hrisService "github.com/nuhptr/karyaflow/backend/app/services/hris"
 	"github.com/nuhptr/karyaflow/backend/app/services/security"
 )
 
-/**
- * newTestRouter wires a Gin test router backed by an isolated memory.Store
- * so integration tests run fast with zero external database dependencies.
- */
-func newTestRouter(testCtx *testing.T) http.Handler {
-	testCtx.Helper()
-	gin.SetMode(gin.TestMode)
-
-	store, err := memory.NewStore("")
-	if err != nil {
-		testCtx.Fatalf("store init: %v", err)
+/** newTestEnvironment wires a Fiber v3 app, in-memory store, and JWT service for isolated integration tests. */
+func newTestEnvironment(testingContext *testing.T) (*fiber.App, *memory.Store, *security.JWTService) {
+	testingContext.Helper()
+	store, storeError := memory.NewStore("")
+	if storeError != nil {
+		testingContext.Fatalf("store init: %v", storeError)
 	}
-	denylist := memory.NewTokenDenylistStore()
+
+	denylist := security.NewMemoryDenylist()
 	tokens := security.NewJWTServiceWithDenylist("test-jwt-secret", time.Hour, denylist)
-	refreshSvc := security.NewRefreshService(store, 7*24*time.Hour)
-	companySvc := hrissvc.NewCompanyService(store)
-	roleSvc := hrissvc.NewRoleService(store, store, companySvc)
+	refreshService := security.NewRefreshService(store, 7*24*time.Hour)
+	companyService := hrisService.NewCompanyService(store)
+	roleService := hrisService.NewRoleService(store, store, companyService)
 
 	return routes.NewRouter(routes.Handlers{
 		Health:         system.NewHealthController(),
-		Auth:           authctrl.NewController(authsvc.NewService(store, security.NewPBKDF2Hasher(), tokens, refreshSvc)),
-		Company:        hrisctrl.NewCompanyController(companySvc),
-		Team:           hrisctrl.NewTeamController(hrissvc.NewTeamService(store, companySvc)),
-		Role:           hrisctrl.NewRoleController(roleSvc),
-		Responsibility: hrisctrl.NewResponsibilityController(hrissvc.NewResponsibilityService(store, roleSvc)),
-		Employee:       hrisctrl.NewEmployeeController(hrissvc.NewEmployeeService(store, store, store, companySvc)),
+		Auth:           authController.NewController(authService.NewService(store, security.NewPBKDF2Hasher(), tokens, refreshService)),
+		Company:        hrisController.NewCompanyController(companyService),
+		Team:           hrisController.NewTeamController(hrisService.NewTeamService(store, companyService)),
+		Role:           hrisController.NewRoleController(roleService),
+		Responsibility: hrisController.NewResponsibilityController(hrisService.NewResponsibilityService(store, roleService)),
+		Employee:       hrisController.NewEmployeeController(hrisService.NewEmployeeService(store, store, store, companyService)),
 	}, routes.Options{
 		CORSOrigin: "http://localhost:3000",
 		RateLimit:  middleware.NewRateLimiter(100, 100),
 		Tokens:     tokens,
-	})
+		Users:      store,
+	}), store, tokens
 }
 
-/**
- * doReq executes an HTTP request against the test router with optional
- * Bearer token and JSON body, returning the recorded response.
- */
-func doReq(router http.Handler, method, path, token string, body any) *httptest.ResponseRecorder {
+/** newTestRouter returns an isolated Fiber v3 test application backed by memory.Store. */
+func newTestRouter(testingContext *testing.T) *fiber.App {
+	testingContext.Helper()
+	application, _, _ := newTestEnvironment(testingContext)
+
+	return application
+}
+
+/** doJSON sends an HTTP JSON request to the Fiber v3 app and returns status code and response bytes. */
+func doJSON(testingContext *testing.T, application *fiber.App, method, path, token string, body any) (int, []byte) {
+	testingContext.Helper()
 	var payload bytes.Buffer
+
 	if body != nil {
 		_ = json.NewEncoder(&payload).Encode(body)
 	}
-	req := httptest.NewRequest(method, path, &payload)
-	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("Origin", "http://localhost:3000")
+
+	httpRequest := httptest.NewRequest(method, path, &payload)
+	httpRequest.Header.Set("Content-Type", "application/json")
+	httpRequest.Header.Set("Origin", "http://localhost:3000")
+
 	if token != "" {
-		req.Header.Set("Authorization", "Bearer "+token)
+		httpRequest.Header.Set("Authorization", "Bearer "+token)
 	}
-	recorder := httptest.NewRecorder()
-	router.ServeHTTP(recorder, req)
-	return recorder
+
+	response, testError := application.Test(httpRequest)
+	if testError != nil {
+		testingContext.Fatalf("fiber test request %s %s: %v", method, path, testError)
+	}
+	defer response.Body.Close()
+
+	responseBytes, readError := io.ReadAll(response.Body)
+	if readError != nil {
+		testingContext.Fatalf("read response body: %v", readError)
+	}
+
+	return response.StatusCode, responseBytes
+}
+
+/** registerUser creates a user via POST /api/v1/auth/register and returns access and refresh tokens. */
+func registerUser(testingContext *testing.T, application *fiber.App, name, email, password string) (string, string) {
+	testingContext.Helper()
+	statusCode, bodyBytes := doJSON(testingContext, application, http.MethodPost, "/api/v1/auth/register", "", map[string]any{
+		"name": name, "email": email, "password": password,
+	})
+	if statusCode != http.StatusCreated {
+		testingContext.Fatalf("register expected 201, got %d: %s", statusCode, string(bodyBytes))
+	}
+
+	var registered struct {
+		Data struct {
+			Token        string `json:"token"`
+			RefreshToken string `json:"refresh_token"`
+		} `json:"data"`
+	}
+
+	if decodeError := json.Unmarshal(bodyBytes, &registered); decodeError != nil {
+		testingContext.Fatalf("decode register response: %v", decodeError)
+	}
+
+	return registered.Data.Token, registered.Data.RefreshToken
 }

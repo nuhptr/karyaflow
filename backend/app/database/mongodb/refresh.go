@@ -16,16 +16,18 @@ var _ repositories.RefreshTokenRepository = (*Store)(nil)
  * SaveRefreshToken inserts a hashed refresh token record with a bounded
  * parameterized query; duplicate digests surface as ErrConflict.
  */
-func (store *Store) SaveRefreshToken(ctx context.Context, token models.RefreshToken) error {
-	queryCtx, cancel := context.WithTimeout(ctx, store.timeout)
+func (store *Store) SaveRefreshToken(requestContext context.Context, token models.RefreshToken) error {
+	queryContext, cancel := context.WithTimeout(requestContext, store.timeout)
 	defer cancel()
 
-	if _, err := store.collection("refresh_tokens").InsertOne(queryCtx, token); err != nil {
-		if mongo.IsDuplicateKeyError(err) {
+	if _, insertError := store.collection("refresh_tokens").InsertOne(queryContext, token); insertError != nil {
+		if mongo.IsDuplicateKeyError(insertError) {
 			return repositories.ErrConflict
 		}
-		return err
+
+		return insertError
 	}
+
 	return nil
 }
 
@@ -33,45 +35,49 @@ func (store *Store) SaveRefreshToken(ctx context.Context, token models.RefreshTo
  * FindRefreshToken fetches a refresh token record by digest using a
  * parameterized BSON filter; missing records surface as ErrNotFound.
  */
-func (store *Store) FindRefreshToken(ctx context.Context, hash string) (models.RefreshToken, error) {
-	queryCtx, cancel := context.WithTimeout(ctx, store.timeout)
+func (store *Store) FindRefreshToken(requestContext context.Context, hash string) (models.RefreshToken, error) {
+	queryContext, cancel := context.WithTimeout(requestContext, store.timeout)
 	defer cancel()
 
 	filter := bson.D{{Key: "_id", Value: hash}}
 	var token models.RefreshToken
-	err := store.collection("refresh_tokens").FindOne(queryCtx, filter).Decode(&token)
-	if errors.Is(err, mongo.ErrNoDocuments) {
+	queryError := store.collection("refresh_tokens").FindOne(queryContext, filter).Decode(&token)
+	if errors.Is(queryError, mongo.ErrNoDocuments) {
 		return models.RefreshToken{}, repositories.ErrNotFound
 	}
-	return token, err
+
+	return token, queryError
 }
 
 /**
  * MarkRefreshTokenUsed consumes an unconsumed digest atomically so concurrent
  * reuse cannot be mistaken for a first rotation.
  */
-func (store *Store) MarkRefreshTokenUsed(ctx context.Context, hash string) error {
-	queryCtx, cancel := context.WithTimeout(ctx, store.timeout)
+func (store *Store) MarkRefreshTokenUsed(requestContext context.Context, hash string) error {
+	queryContext, cancel := context.WithTimeout(requestContext, store.timeout)
 	defer cancel()
 
 	filter := bson.D{{Key: "_id", Value: hash}, {Key: "used", Value: false}}
 	update := bson.D{{Key: "$set", Value: bson.D{{Key: "used", Value: true}}}}
-	result, err := store.collection("refresh_tokens").UpdateOne(queryCtx, filter, update)
-	if err != nil {
-		return err
+	result, updateError := store.collection("refresh_tokens").UpdateOne(queryContext, filter, update)
+	if updateError != nil {
+		return updateError
 	}
+
 	if result.MatchedCount == 0 {
 		return repositories.ErrNotFound
 	}
+
 	return nil
 }
 
 /** DeleteRefreshTokenFamily removes every token in a family via a parameterized BSON filter. */
-func (store *Store) DeleteRefreshTokenFamily(ctx context.Context, familyID string) error {
-	queryCtx, cancel := context.WithTimeout(ctx, store.timeout)
+func (store *Store) DeleteRefreshTokenFamily(requestContext context.Context, familyID string) error {
+	queryContext, cancel := context.WithTimeout(requestContext, store.timeout)
 	defer cancel()
 
 	filter := bson.D{{Key: "family_id", Value: familyID}}
-	_, err := store.collection("refresh_tokens").DeleteMany(queryCtx, filter)
-	return err
+	_, deleteError := store.collection("refresh_tokens").DeleteMany(queryContext, filter)
+
+	return deleteError
 }

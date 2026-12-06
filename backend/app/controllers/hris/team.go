@@ -3,111 +3,105 @@ package hris
 import (
 	"net/http"
 
-	"github.com/gin-gonic/gin"
+	"github.com/gofiber/fiber/v3"
 	"github.com/nuhptr/karyaflow/backend/app/controllers/shared"
 	"github.com/nuhptr/karyaflow/backend/app/models"
-	hrissvc "github.com/nuhptr/karyaflow/backend/app/services/hris"
-	"github.com/nuhptr/karyaflow/backend/app/views"
+	"github.com/nuhptr/karyaflow/backend/app/responses"
+	hrisservice "github.com/nuhptr/karyaflow/backend/app/services/hris"
 )
 
-/**
- * TeamController handles HTTP CRUD requests for teams under owned companies.
- */
+/** TeamController handles HTTP CRUD requests for teams under owned companies. */
 type TeamController struct {
-	service *hrissvc.TeamService
+	service *hrisservice.TeamService
 }
 
-/**
- * NewTeamController constructs a TeamController backed by TeamService.
- */
-func NewTeamController(service *hrissvc.TeamService) *TeamController {
+/** NewTeamController constructs a TeamController backed by TeamService. */
+func NewTeamController(service *hrisservice.TeamService) *TeamController {
 	return &TeamController{service: service}
 }
 
-/**
- * List handles GET /api/v1/teams?company_id=... to list teams in a company.
- */
-func (ctrl *TeamController) List(ginCtx *gin.Context) {
-	userID, valid := shared.RequireUserID(ginCtx)
-	if !valid {
-		return
+/** List handles GET /api/v1/teams?company_id=... to list teams in a company. */
+func (controller *TeamController) List(fiberContext fiber.Ctx) error {
+	userID, authenticated := shared.RequireUserID(fiberContext)
+	if !authenticated {
+		return responses.Error(fiberContext, http.StatusUnauthorized, "unauthorized")
 	}
-	companyID, validComp := shared.ParseQueryID(ginCtx, "company_id")
-	if !validComp {
-		views.Error(ginCtx, http.StatusBadRequest, "valid company_id query param is required")
-		return
+
+	companyID, validCompany := shared.ParseQueryID(fiberContext, "company_id")
+	if !validCompany {
+		return responses.Error(fiberContext, http.StatusBadRequest, "valid company_id query param is required")
 	}
-	teams, err := ctrl.service.List(userID, companyID)
-	if err != nil {
-		shared.HandleServiceError(ginCtx, err)
-		return
+
+	teams, serviceError := controller.service.List(userID, companyID)
+	if serviceError != nil {
+		return shared.HandleServiceError(fiberContext, serviceError)
 	}
-	views.OK(ginCtx, teams)
+
+	return responses.OK(fiberContext, teams)
 }
 
-/**
- * Create handles POST /api/v1/teams to create a team in an owned company.
- */
-func (ctrl *TeamController) Create(ginCtx *gin.Context) {
-	userID, valid := shared.RequireUserID(ginCtx)
-	if !valid {
-		return
+/** Create handles POST /api/v1/teams to create a team in an owned company. */
+func (controller *TeamController) Create(fiberContext fiber.Ctx) error {
+	userID, authenticated := shared.RequireUserID(fiberContext)
+	if !authenticated {
+		return responses.Error(fiberContext, http.StatusUnauthorized, "unauthorized")
 	}
-	var req models.TeamRequest
-	if err := shared.DecodeJSON(ginCtx, &req); err != nil {
-		views.Error(ginCtx, http.StatusBadRequest, err.Error())
-		return
+
+	var requestPayload models.TeamRequest
+
+	if decodeError := shared.DecodeJSON(fiberContext, &requestPayload); decodeError != nil {
+		return responses.Error(fiberContext, http.StatusBadRequest, decodeError.Error())
 	}
-	team, err := ctrl.service.Create(userID, req)
-	if err != nil {
-		shared.HandleServiceError(ginCtx, err)
-		return
+
+	team, serviceError := controller.service.Create(userID, requestPayload)
+	if serviceError != nil {
+		return shared.HandleServiceError(fiberContext, serviceError)
 	}
-	views.Created(ginCtx, team)
+
+	return responses.Created(fiberContext, team)
 }
 
-/**
- * Update handles PUT /api/v1/teams/:id to update an owned team.
- */
-func (ctrl *TeamController) Update(ginCtx *gin.Context) {
-	userID, valid := shared.RequireUserID(ginCtx)
-	if !valid {
-		return
+/** Update handles PUT /api/v1/teams/:id to update an owned team. */
+func (controller *TeamController) Update(fiberContext fiber.Ctx) error {
+	userID, authenticated := shared.RequireUserID(fiberContext)
+	if !authenticated {
+		return responses.Error(fiberContext, http.StatusUnauthorized, "unauthorized")
 	}
-	teamID, validID := shared.ParsePathID(ginCtx, "id")
+
+	teamID, validID := shared.ParsePathID(fiberContext, "id")
 	if !validID {
-		views.Error(ginCtx, http.StatusBadRequest, "invalid team id")
-		return
+		return responses.Error(fiberContext, http.StatusBadRequest, "invalid team id")
 	}
-	var req models.TeamRequest
-	if err := shared.DecodeJSON(ginCtx, &req); err != nil {
-		views.Error(ginCtx, http.StatusBadRequest, err.Error())
-		return
+
+	var requestPayload models.TeamRequest
+
+	if decodeError := shared.DecodeJSON(fiberContext, &requestPayload); decodeError != nil {
+		return responses.Error(fiberContext, http.StatusBadRequest, decodeError.Error())
 	}
-	team, err := ctrl.service.Update(userID, teamID, req)
-	if err != nil {
-		shared.HandleServiceError(ginCtx, err)
-		return
+
+	team, serviceError := controller.service.Update(userID, teamID, requestPayload)
+	if serviceError != nil {
+		return shared.HandleServiceError(fiberContext, serviceError)
 	}
-	views.OK(ginCtx, team)
+
+	return responses.OK(fiberContext, team)
 }
 
-/**
- * Delete handles DELETE /api/v1/teams/:id to remove an owned team.
- */
-func (ctrl *TeamController) Delete(ginCtx *gin.Context) {
-	userID, valid := shared.RequireUserID(ginCtx)
-	if !valid {
-		return
+/** Delete handles DELETE /api/v1/teams/:id to remove an owned team. */
+func (controller *TeamController) Delete(fiberContext fiber.Ctx) error {
+	userID, authenticated := shared.RequireUserID(fiberContext)
+	if !authenticated {
+		return responses.Error(fiberContext, http.StatusUnauthorized, "unauthorized")
 	}
-	teamID, validID := shared.ParsePathID(ginCtx, "id")
+
+	teamID, validID := shared.ParsePathID(fiberContext, "id")
 	if !validID {
-		views.Error(ginCtx, http.StatusBadRequest, "invalid team id")
-		return
+		return responses.Error(fiberContext, http.StatusBadRequest, "invalid team id")
 	}
-	if err := ctrl.service.Delete(userID, teamID); err != nil {
-		shared.HandleServiceError(ginCtx, err)
-		return
+
+	if serviceError := controller.service.Delete(userID, teamID); serviceError != nil {
+		return shared.HandleServiceError(fiberContext, serviceError)
 	}
-	views.Message(ginCtx, http.StatusOK, "team deleted")
+
+	return responses.Message(fiberContext, http.StatusOK, "team deleted")
 }

@@ -12,18 +12,21 @@ import (
  * ListCompaniesByOwner returns all companies owned by ownerID sorted by ID.
  */
 func (store *Store) ListCompaniesByOwner(ownerID int64) []models.Company {
-	store.mu.RLock()
-	defer store.mu.RUnlock()
+	store.mutex.RLock()
+	defer store.mutex.RUnlock()
 
 	result := make([]models.Company, 0)
+
 	for _, company := range store.companies {
 		if company.OwnerID == ownerID {
 			result = append(result, company)
 		}
 	}
-	sort.Slice(result, func(leftIdx, rightIdx int) bool {
-		return result[leftIdx].ID < result[rightIdx].ID
+
+	sort.Slice(result, func(leftIndex, rightIndex int) bool {
+		return result[leftIndex].ID < result[rightIndex].ID
 	})
+
 	return result
 }
 
@@ -31,13 +34,14 @@ func (store *Store) ListCompaniesByOwner(ownerID int64) []models.Company {
  * FindCompanyByID retrieves a single company by its unique identifier.
  */
 func (store *Store) FindCompanyByID(companyID int64) (models.Company, error) {
-	store.mu.RLock()
-	defer store.mu.RUnlock()
+	store.mutex.RLock()
+	defer store.mutex.RUnlock()
 
 	company, exists := store.companies[companyID]
 	if !exists {
 		return models.Company{}, repositories.ErrNotFound
 	}
+
 	return company, nil
 }
 
@@ -45,8 +49,8 @@ func (store *Store) FindCompanyByID(companyID int64) (models.Company, error) {
  * CreateCompany inserts a new company record with generated ID and timestamps.
  */
 func (store *Store) CreateCompany(company models.Company) (models.Company, error) {
-	store.mu.Lock()
-	defer store.mu.Unlock()
+	store.mutex.Lock()
+	defer store.mutex.Unlock()
 
 	now := time.Now().UTC()
 	company.ID = store.nextID()
@@ -54,10 +58,12 @@ func (store *Store) CreateCompany(company models.Company) (models.Company, error
 	company.UpdatedAt = now
 	store.companies[company.ID] = company
 
-	if err := store.persistLocked(); err != nil {
+	if persistError := store.persistLocked(); persistError != nil {
 		delete(store.companies, company.ID)
-		return models.Company{}, err
+
+		return models.Company{}, persistError
 	}
+
 	return company, nil
 }
 
@@ -65,22 +71,25 @@ func (store *Store) CreateCompany(company models.Company) (models.Company, error
  * UpdateCompany modifies an existing company while preserving immutable metadata.
  */
 func (store *Store) UpdateCompany(company models.Company) (models.Company, error) {
-	store.mu.Lock()
-	defer store.mu.Unlock()
+	store.mutex.Lock()
+	defer store.mutex.Unlock()
 
 	existing, exists := store.companies[company.ID]
 	if !exists {
 		return models.Company{}, repositories.ErrNotFound
 	}
+
 	company.OwnerID = existing.OwnerID
 	company.CreatedAt = existing.CreatedAt
 	company.UpdatedAt = time.Now().UTC()
 	store.companies[company.ID] = company
 
-	if err := store.persistLocked(); err != nil {
+	if persistError := store.persistLocked(); persistError != nil {
 		store.companies[company.ID] = existing
-		return models.Company{}, err
+
+		return models.Company{}, persistError
 	}
+
 	return company, nil
 }
 
@@ -88,17 +97,21 @@ func (store *Store) UpdateCompany(company models.Company) (models.Company, error
  * DeleteCompany removes a company by ID from the in-memory store.
  */
 func (store *Store) DeleteCompany(companyID int64) error {
-	store.mu.Lock()
-	defer store.mu.Unlock()
+	store.mutex.Lock()
+	defer store.mutex.Unlock()
 
 	existing, exists := store.companies[companyID]
 	if !exists {
 		return repositories.ErrNotFound
 	}
+
 	delete(store.companies, companyID)
-	if err := store.persistLocked(); err != nil {
+
+	if persistError := store.persistLocked(); persistError != nil {
 		store.companies[companyID] = existing
-		return err
+
+		return persistError
 	}
+
 	return nil
 }

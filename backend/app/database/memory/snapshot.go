@@ -17,7 +17,7 @@ type storedUser struct {
 
 /** storeSnapshot represents the complete serializable state of the memory Store. */
 type storeSnapshot struct {
-	Seq              int64                           `json:"seq"`
+	Sequence         int64                           `json:"seq"`
 	Users            map[int64]storedUser            `json:"users"`
 	Companies        map[int64]models.Company        `json:"companies"`
 	Teams            map[int64]models.Team           `json:"teams"`
@@ -28,55 +28,63 @@ type storeSnapshot struct {
 
 /** load reads and hydrates the in-memory maps from the JSON snapshot file. */
 func (store *Store) load() error {
-	raw, err := os.ReadFile(store.filePath)
-	if err != nil {
-		return err
+	rawBytes, readError := os.ReadFile(store.filePath)
+	if readError != nil {
+		return readError
 	}
-	var snap storeSnapshot
-	if err := json.Unmarshal(raw, &snap); err != nil {
-		return err
+
+	var snapshot storeSnapshot
+
+	if unmarshalError := json.Unmarshal(rawBytes, &snapshot); unmarshalError != nil {
+		return unmarshalError
 	}
-	store.seq = snap.Seq
-	for userID, saved := range snap.Users {
+
+	store.sequence = snapshot.Sequence
+
+	for userID, saved := range snapshot.Users {
 		user := saved.User
 		user.PasswordHash = saved.PasswordHash
 		store.users[userID] = user
 	}
-	copyMap(snap.Companies, store.companies)
-	copyMap(snap.Teams, store.teams)
-	copyMap(snap.Roles, store.roles)
-	copyMap(snap.Responsibilities, store.responsibilities)
-	copyMap(snap.Employees, store.employees)
+
+	maps.Copy(store.companies, snapshot.Companies)
+	maps.Copy(store.teams, snapshot.Teams)
+	maps.Copy(store.roles, snapshot.Roles)
+	maps.Copy(store.responsibilities, snapshot.Responsibilities)
+	maps.Copy(store.employees, snapshot.Employees)
+
 	return nil
 }
 
-/** copyMap duplicates entries from source into destination during snapshot hydration. */
-func copyMap[Key comparable, Value any](source, destination map[Key]Value) {
-	maps.Copy(destination, source)
-}
-
-/** persistLocked writes the store state atomically to disk; caller holds mu. */
+/** persistLocked writes the store state atomically to disk; caller holds mutex. */
 func (store *Store) persistLocked() error {
 	if store.filePath == "" {
 		return nil
 	}
+
 	users := make(map[int64]storedUser, len(store.users))
+
 	for userID, user := range store.users {
 		users[userID] = storedUser{User: user, PasswordHash: user.PasswordHash}
 	}
-	data, err := json.MarshalIndent(storeSnapshot{
-		Seq: store.seq, Users: users, Companies: store.companies, Teams: store.teams,
+
+	serializedBytes, marshalError := json.MarshalIndent(storeSnapshot{
+		Sequence: store.sequence, Users: users, Companies: store.companies, Teams: store.teams,
 		Roles: store.roles, Responsibilities: store.responsibilities, Employees: store.employees,
 	}, "", "  ")
-	if err != nil {
-		return err
+	if marshalError != nil {
+		return marshalError
 	}
-	if err := os.MkdirAll(filepath.Dir(store.filePath), 0o750); err != nil {
-		return err
+
+	if mkdirError := os.MkdirAll(filepath.Dir(store.filePath), 0o750); mkdirError != nil {
+		return mkdirError
 	}
-	tmpPath := store.filePath + ".tmp"
-	if err := os.WriteFile(tmpPath, data, 0o600); err != nil {
-		return err
+
+	temporaryPath := store.filePath + ".tmp"
+
+	if writeError := os.WriteFile(temporaryPath, serializedBytes, 0o600); writeError != nil {
+		return writeError
 	}
-	return os.Rename(tmpPath, store.filePath)
+
+	return os.Rename(temporaryPath, store.filePath)
 }

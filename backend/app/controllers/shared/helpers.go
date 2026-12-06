@@ -1,85 +1,91 @@
 package shared
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"io"
 	"net/http"
 	"strconv"
 
-	"github.com/gin-gonic/gin"
+	"github.com/gofiber/fiber/v3"
 	"github.com/nuhptr/karyaflow/backend/app/middleware"
-	svcshared "github.com/nuhptr/karyaflow/backend/app/services/shared"
-	"github.com/nuhptr/karyaflow/backend/app/views"
+	"github.com/nuhptr/karyaflow/backend/app/responses"
+	serviceshared "github.com/nuhptr/karyaflow/backend/app/services/shared"
 )
 
+const maxJSONBodyBytes = 1 << 20
+
 /**
- * DecodeJSON strictly decodes a single JSON object from the request body,
- * rejecting unknown fields and trailing tokens to prevent mass assignment.
+ * DecodeJSON strictly decodes a single JSON object from the Fiber request body,
+ * bounding payload size and rejecting unknown fields or trailing tokens.
  */
-func DecodeJSON(ginCtx *gin.Context, target any) error {
-	decoder := json.NewDecoder(ginCtx.Request.Body)
+func DecodeJSON(fiberContext fiber.Ctx, target any) error {
+	limitedReader := io.LimitReader(bytes.NewReader(fiberContext.Body()), maxJSONBodyBytes)
+	decoder := json.NewDecoder(limitedReader)
 	decoder.DisallowUnknownFields()
-	if err := decoder.Decode(target); err != nil {
+
+	if decodeError := decoder.Decode(target); decodeError != nil {
 		return errors.New("invalid JSON payload")
 	}
-	if err := decoder.Decode(&struct{}{}); err != io.EOF {
-		return errors.New("request body must contain a single JSON object")
+
+	if trailingError := decoder.Decode(&struct{}{}); trailingError != io.EOF {
+		return errors.New("invalid JSON payload")
 	}
+
 	return nil
 }
 
 /**
- * ParsePathID parses a positive int64 route parameter from the Gin context.
+ * ParsePathID parses a positive int64 route parameter from the Fiber context.
  */
-func ParsePathID(ginCtx *gin.Context, param string) (int64, bool) {
-	parsedID, err := strconv.ParseInt(ginCtx.Param(param), 10, 64)
-	return parsedID, err == nil && parsedID > 0
+func ParsePathID(fiberContext fiber.Ctx, parameterName string) (int64, bool) {
+	parsedID, parseError := strconv.ParseInt(fiberContext.Params(parameterName), 10, 64)
+
+	return parsedID, parseError == nil && parsedID > 0
 }
 
 /**
- * ParseQueryID parses a positive int64 query string parameter from the request.
+ * ParseQueryID parses a positive int64 query string parameter from the Fiber request.
  */
-func ParseQueryID(ginCtx *gin.Context, key string) (int64, bool) {
-	rawValue := ginCtx.Query(key)
+func ParseQueryID(fiberContext fiber.Ctx, parameterName string) (int64, bool) {
+	rawValue := fiberContext.Query(parameterName)
 	if rawValue == "" {
 		return 0, false
 	}
-	parsedID, err := strconv.ParseInt(rawValue, 10, 64)
-	return parsedID, err == nil && parsedID > 0
+
+	parsedID, parseError := strconv.ParseInt(rawValue, 10, 64)
+
+	return parsedID, parseError == nil && parsedID > 0
 }
 
 /**
- * RequireUserID extracts the authenticated user ID or responds with HTTP 401.
+ * RequireUserID extracts the authenticated user ID from the Fiber request context.
  */
-func RequireUserID(ginCtx *gin.Context) (int64, bool) {
-	userID, valid := middleware.UserIDFromContext(ginCtx)
-	if !valid {
-		views.Error(ginCtx, http.StatusUnauthorized, "unauthorized")
-		return 0, false
-	}
-	return userID, true
+func RequireUserID(fiberContext fiber.Ctx) (int64, bool) {
+	return middleware.UserIDFromContext(fiberContext)
 }
 
 /**
- * HandleServiceError translates domain service errors into safe HTTP responses.
+ * HandleServiceError translates domain service errors into safe HTTP JSON responses.
  */
-func HandleServiceError(ginCtx *gin.Context, err error) {
-	var valErr svcshared.ValidationError
+func HandleServiceError(fiberContext fiber.Ctx, serviceError error) error {
+	var validationError serviceshared.ValidationError
+
 	switch {
-	case errors.As(err, &valErr):
-		views.Error(ginCtx, http.StatusBadRequest, valErr.Message)
-	case errors.Is(err, svcshared.ErrValidation):
-		views.Error(ginCtx, http.StatusBadRequest, "invalid input")
-	case errors.Is(err, svcshared.ErrUnauthorized):
-		views.Error(ginCtx, http.StatusUnauthorized, "invalid credentials or unauthorized")
-	case errors.Is(err, svcshared.ErrForbidden):
-		views.Error(ginCtx, http.StatusForbidden, "access denied")
-	case errors.Is(err, svcshared.ErrNotFound):
-		views.Error(ginCtx, http.StatusNotFound, "resource not found")
-	case errors.Is(err, svcshared.ErrConflict):
-		views.Error(ginCtx, http.StatusConflict, "resource already exists")
+	case errors.As(serviceError, &validationError):
+		return responses.Error(fiberContext, http.StatusBadRequest, validationError.Message)
+	case errors.Is(serviceError, serviceshared.ErrValidation):
+		return responses.Error(fiberContext, http.StatusBadRequest, "invalid input")
+	case errors.Is(serviceError, serviceshared.ErrUnauthorized):
+		return responses.Error(fiberContext, http.StatusUnauthorized, "invalid credentials or unauthorized")
+	case errors.Is(serviceError, serviceshared.ErrForbidden):
+		return responses.Error(fiberContext, http.StatusForbidden, "access denied")
+	case errors.Is(serviceError, serviceshared.ErrNotFound):
+		return responses.Error(fiberContext, http.StatusNotFound, "resource not found")
+	case errors.Is(serviceError, serviceshared.ErrConflict):
+		return responses.Error(fiberContext, http.StatusConflict, "resource already exists")
 	default:
-		views.Error(ginCtx, http.StatusInternalServerError, "internal server error")
+		return responses.Error(fiberContext, http.StatusInternalServerError, "internal server error")
 	}
 }

@@ -3,27 +3,40 @@ package tests
 import (
 	"encoding/json"
 	"net/http"
+	"net/http/httptest"
 	"testing"
 )
 
 /**
  * TestHealthAndSecurityHeaders verifies liveness probe, security headers,
- * and strict CORS response headers on the Gin router.
+ * and strict CORS response headers on the Fiber v3 router.
  */
-func TestHealthAndSecurityHeaders(testCtx *testing.T) {
-	router := newTestRouter(testCtx)
-	recorder := doReq(router, http.MethodGet, "/api/v1/health", "", nil)
-	if recorder.Code != http.StatusOK {
-		testCtx.Fatalf("expected 200, got %d", recorder.Code)
+func TestHealthAndSecurityHeaders(testingContext *testing.T) {
+	application := newTestRouter(testingContext)
+
+	httpRequest := httptest.NewRequest(http.MethodGet, "/api/v1/health", nil)
+	httpRequest.Header.Set("Origin", "http://localhost:3000")
+
+	response, testError := application.Test(httpRequest)
+	if testError != nil {
+		testingContext.Fatalf("health request failed: %v", testError)
 	}
-	if recorder.Header().Get("X-Content-Type-Options") != "nosniff" {
-		testCtx.Fatal("missing X-Content-Type-Options header")
+	defer response.Body.Close()
+
+	if response.StatusCode != http.StatusOK {
+		testingContext.Fatalf("expected 200, got %d", response.StatusCode)
 	}
-	if recorder.Header().Get("X-Frame-Options") != "DENY" {
-		testCtx.Fatal("missing X-Frame-Options header")
+
+	if response.Header.Get("X-Content-Type-Options") != "nosniff" {
+		testingContext.Fatal("missing X-Content-Type-Options header")
 	}
-	if recorder.Header().Get("Access-Control-Allow-Origin") != "http://localhost:3000" {
-		testCtx.Fatal("missing CORS allow origin header")
+
+	if response.Header.Get("X-Frame-Options") != "DENY" {
+		testingContext.Fatal("missing X-Frame-Options header")
+	}
+
+	if response.Header.Get("Access-Control-Allow-Origin") != "http://localhost:3000" {
+		testingContext.Fatal("missing CORS allow origin header")
 	}
 }
 
@@ -31,57 +44,52 @@ func TestHealthAndSecurityHeaders(testCtx *testing.T) {
  * TestRefreshRotationEndpoint verifies that a presented refresh token is
  * single-use, that reuse is rejected, and that the issued access token works.
  */
-func TestRefreshRotationEndpoint(testCtx *testing.T) {
-	router := newTestRouter(testCtx)
-	reg := doReq(router, http.MethodPost, "/api/v1/auth/register", "", map[string]any{
-		"name": "Rani Admin", "email": "rani@karyaflow.io", "password": "Password123!",
-	})
-	if reg.Code != http.StatusCreated {
-		testCtx.Fatalf("register expected 201, got %d: %s", reg.Code, reg.Body.String())
+func TestRefreshRotationEndpoint(testingContext *testing.T) {
+	application := newTestRouter(testingContext)
+	_, initialRefreshToken := registerUser(testingContext, application, "Rani Admin", "rani@karyaflow.io", "Password123!")
+
+	if initialRefreshToken == "" {
+		testingContext.Fatal("expected refresh_token in register response")
 	}
 
-	var registered struct {
-		Data struct {
-			Token        string `json:"token"`
-			RefreshToken string `json:"refresh_token"`
-		} `json:"data"`
-	}
-	if err := json.Unmarshal(reg.Body.Bytes(), &registered); err != nil {
-		testCtx.Fatalf("decode register response: %v", err)
-	}
-	if registered.Data.RefreshToken == "" {
-		testCtx.Fatal("expected refresh_token in register response")
+	refreshStatus, refreshBody := doJSON(testingContext, application, http.MethodPost, "/api/v1/auth/refresh", "", map[string]any{
+		"refresh_token": initialRefreshToken,
+	})
+	if refreshStatus != http.StatusOK {
+		testingContext.Fatalf("refresh expected 200, got %d: %s", refreshStatus, string(refreshBody))
 	}
 
-	rotated := doReq(router, http.MethodPost, "/api/v1/auth/refresh", "", map[string]any{
-		"refresh_token": registered.Data.RefreshToken,
-	})
-	if rotated.Code != http.StatusOK {
-		testCtx.Fatalf("refresh expected 200, got %d: %s", rotated.Code, rotated.Body.String())
-	}
 	var refreshed struct {
 		Data struct {
 			Token        string `json:"token"`
 			RefreshToken string `json:"refresh_token"`
 		} `json:"data"`
 	}
-	if err := json.Unmarshal(rotated.Body.Bytes(), &refreshed); err != nil {
-		testCtx.Fatalf("decode refresh response: %v", err)
+
+	if decodeError := json.Unmarshal(refreshBody, &refreshed); decodeError != nil {
+		testingContext.Fatalf("decode refresh response: %v", decodeError)
 	}
-	if refreshed.Data.RefreshToken == "" || refreshed.Data.RefreshToken == registered.Data.RefreshToken {
-		testCtx.Fatal("expected a distinct rotated refresh token")
+
+	if refreshed.Data.RefreshToken == "" || refreshed.Data.RefreshToken == initialRefreshToken {
+		testingContext.Fatal("expected a distinct rotated refresh token")
 	}
-	if me := doReq(router, http.MethodGet, "/api/v1/auth/me", refreshed.Data.Token, nil); me.Code != http.StatusOK {
-		testCtx.Fatalf("new access token expected 200 on /me, got %d", me.Code)
+
+	profileStatus, _ := doJSON(testingContext, application, http.MethodGet, "/api/v1/auth/me", refreshed.Data.Token, nil)
+	if profileStatus != http.StatusOK {
+		testingContext.Fatalf("new access token expected 200 on /me, got %d", profileStatus)
 	}
-	if reuse := doReq(router, http.MethodPost, "/api/v1/auth/refresh", "", map[string]any{
-		"refresh_token": registered.Data.RefreshToken,
-	}); reuse.Code != http.StatusUnauthorized {
-		testCtx.Fatalf("reused refresh token expected 401, got %d", reuse.Code)
+
+	reuseStatus, _ := doJSON(testingContext, application, http.MethodPost, "/api/v1/auth/refresh", "", map[string]any{
+		"refresh_token": initialRefreshToken,
+	})
+	if reuseStatus != http.StatusUnauthorized {
+		testingContext.Fatalf("reused refresh token expected 401, got %d", reuseStatus)
 	}
-	if family := doReq(router, http.MethodPost, "/api/v1/auth/refresh", "", map[string]any{
+
+	familyStatus, _ := doJSON(testingContext, application, http.MethodPost, "/api/v1/auth/refresh", "", map[string]any{
 		"refresh_token": refreshed.Data.RefreshToken,
-	}); family.Code != http.StatusUnauthorized {
-		testCtx.Fatalf("expected reuse to revoke the whole family, got %d", family.Code)
+	})
+	if familyStatus != http.StatusUnauthorized {
+		testingContext.Fatalf("expected reuse to revoke the whole family, got %d", familyStatus)
 	}
 }

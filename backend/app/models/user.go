@@ -10,6 +10,7 @@ type User struct {
 	ID           int64     `json:"id" bson:"_id"`
 	Name         string    `json:"name" bson:"name"`
 	Email        string    `json:"email" bson:"email"`
+	Role         UserRole  `json:"role" bson:"role"`
 	PasswordHash string    `json:"-" bson:"password_hash"`
 	CreatedAt    time.Time `json:"created_at" bson:"created_at"`
 	UpdatedAt    time.Time `json:"updated_at" bson:"updated_at"`
@@ -37,7 +38,8 @@ type LoginRequest struct {
  * JWT and its rotating opaque refresh token.
  */
 type AuthResponse struct {
-	Token        string `json:"token"`
-	RefreshToken string `json:"refresh_token"`
-	User         User   `json:"user"`
+	Token        string       `json:"token"`
+	RefreshToken string       `json:"refresh_token"`
+	User         User         `json:"user"`
+	Permissions  []Permission `json:"permissions"`
 }

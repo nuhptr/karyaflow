@@ -3,85 +3,79 @@ package hris
 import (
 	"net/http"
 
-	"github.com/gin-gonic/gin"
+	"github.com/gofiber/fiber/v3"
 	"github.com/nuhptr/karyaflow/backend/app/controllers/shared"
 	"github.com/nuhptr/karyaflow/backend/app/models"
-	hrissvc "github.com/nuhptr/karyaflow/backend/app/services/hris"
-	"github.com/nuhptr/karyaflow/backend/app/views"
+	"github.com/nuhptr/karyaflow/backend/app/responses"
+	hrisservice "github.com/nuhptr/karyaflow/backend/app/services/hris"
 )
 
-/**
- * ResponsibilityController handles HTTP requests for role responsibilities.
- */
+/** ResponsibilityController handles HTTP requests for role responsibilities. */
 type ResponsibilityController struct {
-	service *hrissvc.ResponsibilityService
+	service *hrisservice.ResponsibilityService
 }
 
-/**
- * NewResponsibilityController constructs a ResponsibilityController.
- */
-func NewResponsibilityController(service *hrissvc.ResponsibilityService) *ResponsibilityController {
+/** NewResponsibilityController constructs a ResponsibilityController backed by ResponsibilityService. */
+func NewResponsibilityController(service *hrisservice.ResponsibilityService) *ResponsibilityController {
 	return &ResponsibilityController{service: service}
 }
 
-/**
- * List handles GET /api/v1/responsibilities?role_id=... to list role duties.
- */
-func (ctrl *ResponsibilityController) List(ginCtx *gin.Context) {
-	userID, valid := shared.RequireUserID(ginCtx)
-	if !valid {
-		return
+/** List handles GET /api/v1/responsibilities?role_id=... to list role duties. */
+func (controller *ResponsibilityController) List(fiberContext fiber.Ctx) error {
+	userID, authenticated := shared.RequireUserID(fiberContext)
+	if !authenticated {
+		return responses.Error(fiberContext, http.StatusUnauthorized, "unauthorized")
 	}
-	roleID, validRole := shared.ParseQueryID(ginCtx, "role_id")
+
+	roleID, validRole := shared.ParseQueryID(fiberContext, "role_id")
 	if !validRole {
-		views.Error(ginCtx, http.StatusBadRequest, "valid role_id query param is required")
-		return
+		return responses.Error(fiberContext, http.StatusBadRequest, "valid role_id query param is required")
 	}
-	items, err := ctrl.service.List(userID, roleID)
-	if err != nil {
-		shared.HandleServiceError(ginCtx, err)
-		return
+
+	items, serviceError := controller.service.List(userID, roleID)
+	if serviceError != nil {
+		return shared.HandleServiceError(fiberContext, serviceError)
 	}
-	views.OK(ginCtx, items)
+
+	return responses.OK(fiberContext, items)
 }
 
-/**
- * Create handles POST /api/v1/responsibilities to add a duty to an owned role.
- */
-func (ctrl *ResponsibilityController) Create(ginCtx *gin.Context) {
-	userID, valid := shared.RequireUserID(ginCtx)
-	if !valid {
-		return
+/** Create handles POST /api/v1/responsibilities to add a duty to an owned role. */
+func (controller *ResponsibilityController) Create(fiberContext fiber.Ctx) error {
+	userID, authenticated := shared.RequireUserID(fiberContext)
+	if !authenticated {
+		return responses.Error(fiberContext, http.StatusUnauthorized, "unauthorized")
 	}
-	var req models.ResponsibilityRequest
-	if err := shared.DecodeJSON(ginCtx, &req); err != nil {
-		views.Error(ginCtx, http.StatusBadRequest, err.Error())
-		return
+
+	var requestPayload models.ResponsibilityRequest
+
+	if decodeError := shared.DecodeJSON(fiberContext, &requestPayload); decodeError != nil {
+		return responses.Error(fiberContext, http.StatusBadRequest, decodeError.Error())
 	}
-	item, err := ctrl.service.Create(userID, req)
-	if err != nil {
-		shared.HandleServiceError(ginCtx, err)
-		return
+
+	item, serviceError := controller.service.Create(userID, requestPayload)
+	if serviceError != nil {
+		return shared.HandleServiceError(fiberContext, serviceError)
 	}
-	views.Created(ginCtx, item)
+
+	return responses.Created(fiberContext, item)
 }
 
-/**
- * Delete handles DELETE /api/v1/responsibilities/:id to remove a role duty.
- */
-func (ctrl *ResponsibilityController) Delete(ginCtx *gin.Context) {
-	userID, valid := shared.RequireUserID(ginCtx)
-	if !valid {
-		return
+/** Delete handles DELETE /api/v1/responsibilities/:id to remove a role duty. */
+func (controller *ResponsibilityController) Delete(fiberContext fiber.Ctx) error {
+	userID, authenticated := shared.RequireUserID(fiberContext)
+	if !authenticated {
+		return responses.Error(fiberContext, http.StatusUnauthorized, "unauthorized")
 	}
-	respID, validID := shared.ParsePathID(ginCtx, "id")
+
+	responsibilityID, validID := shared.ParsePathID(fiberContext, "id")
 	if !validID {
-		views.Error(ginCtx, http.StatusBadRequest, "invalid responsibility id")
-		return
+		return responses.Error(fiberContext, http.StatusBadRequest, "invalid responsibility id")
 	}
-	if err := ctrl.service.Delete(userID, respID); err != nil {
-		shared.HandleServiceError(ginCtx, err)
-		return
+
+	if serviceError := controller.service.Delete(userID, responsibilityID); serviceError != nil {
+		return shared.HandleServiceError(fiberContext, serviceError)
 	}
-	views.Message(ginCtx, http.StatusOK, "responsibility deleted")
+
+	return responses.Message(fiberContext, http.StatusOK, "responsibility deleted")
 }

@@ -1,15 +1,17 @@
 package middleware
 
 import (
-	"net"
 	"net/http"
 	"sync"
 	"time"
 
-	"github.com/gin-gonic/gin"
-	"github.com/nuhptr/karyaflow/backend/app/views"
+	"github.com/gofiber/fiber/v3"
+	"github.com/nuhptr/karyaflow/backend/app/responses"
 )
 
+/**
+ * tokenBucket tracks remaining request tokens and last activity for one client IP.
+ */
 type tokenBucket struct {
 	tokens   float64
 	lastSeen time.Time
@@ -20,82 +22,74 @@ type tokenBucket struct {
  * endpoints from brute-force and volumetric abuse.
  */
 type RateLimiter struct {
-	mu      sync.Mutex
-	buckets map[string]*tokenBucket
-	rate    float64
-	burst   float64
+	mutex             sync.Mutex
+	buckets           map[string]*tokenBucket
+	requestsPerSecond float64
+	burst             float64
 }
 
 /**
- * NewRateLimiter constructs a RateLimiter allowing rate requests per second
- * with the given burst capacity per client IP address.
+ * NewRateLimiter constructs a RateLimiter allowing requestsPerSecond with
+ * the given burst capacity per client IP address.
  */
-func NewRateLimiter(rate, burst float64) *RateLimiter {
+func NewRateLimiter(requestsPerSecond, burst float64) *RateLimiter {
 	return &RateLimiter{
-		buckets: make(map[string]*tokenBucket),
-		rate:    rate,
-		burst:   burst,
+		buckets:           make(map[string]*tokenBucket),
+		requestsPerSecond: requestsPerSecond,
+		burst:             burst,
 	}
 }
 
 /**
- * Middleware returns a Gin handler that rejects requests with HTTP 429 when
+ * Middleware returns a Fiber handler that rejects requests with HTTP 429 when
  * the caller's token bucket is exhausted.
  */
-func (limiter *RateLimiter) Middleware() gin.HandlerFunc {
-	return func(ginCtx *gin.Context) {
-		if !limiter.allow(clientIP(ginCtx.Request)) {
-			views.Error(ginCtx, http.StatusTooManyRequests, "rate limit exceeded")
-			ginCtx.Abort()
-			return
+func (limiter *RateLimiter) Middleware() fiber.Handler {
+	return func(fiberContext fiber.Ctx) error {
+		if !limiter.allow(fiberContext.IP()) {
+			return responses.Error(fiberContext, http.StatusTooManyRequests, "too many requests")
 		}
-		ginCtx.Next()
+
+		return fiberContext.Next()
 	}
 }
 
 /**
- * allow checks and updates the token bucket for clientAddr in a thread-safe manner.
+ * allow checks and updates the token bucket for clientAddress in a thread-safe manner.
  */
-func (limiter *RateLimiter) allow(clientAddr string) bool {
-	limiter.mu.Lock()
-	defer limiter.mu.Unlock()
+func (limiter *RateLimiter) allow(clientAddress string) bool {
+	limiter.mutex.Lock()
+	defer limiter.mutex.Unlock()
 
 	now := time.Now()
 	if len(limiter.buckets) > 10000 {
-		for addr, bucket := range limiter.buckets {
+		for address, bucket := range limiter.buckets {
 			if now.Sub(bucket.lastSeen) > 5*time.Minute {
-				delete(limiter.buckets, addr)
+				delete(limiter.buckets, address)
 			}
 		}
 	}
 
-	bucket, exists := limiter.buckets[clientAddr]
+	bucket, exists := limiter.buckets[clientAddress]
 	if !exists {
-		limiter.buckets[clientAddr] = &tokenBucket{tokens: limiter.burst - 1, lastSeen: now}
+		limiter.buckets[clientAddress] = &tokenBucket{tokens: limiter.burst - 1, lastSeen: now}
+
 		return true
 	}
 
 	elapsed := now.Sub(bucket.lastSeen).Seconds()
-	bucket.tokens += elapsed * limiter.rate
+	bucket.tokens += elapsed * limiter.requestsPerSecond
 	if bucket.tokens > limiter.burst {
 		bucket.tokens = limiter.burst
 	}
+
 	bucket.lastSeen = now
 
 	if bucket.tokens < 1 {
 		return false
 	}
-	bucket.tokens--
-	return true
-}
 
-/**
- * clientIP extracts the remote host IP from the incoming HTTP request.
- */
-func clientIP(req *http.Request) string {
-	host, _, err := net.SplitHostPort(req.RemoteAddr)
-	if err != nil {
-		return req.RemoteAddr
-	}
-	return host
+	bucket.tokens--
+
+	return true
 }

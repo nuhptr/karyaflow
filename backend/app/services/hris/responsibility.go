@@ -1,79 +1,71 @@
 package hris
 
 import (
-	"errors"
-
 	"github.com/nuhptr/karyaflow/backend/app/models"
 	"github.com/nuhptr/karyaflow/backend/app/repositories"
 	"github.com/nuhptr/karyaflow/backend/app/services/shared"
 )
 
-/**
- * ResponsibilityService manages duties under roles owned by the caller.
- */
+/** ResponsibilityService manages duties under roles owned by the caller. */
 type ResponsibilityService struct {
-	resps repositories.ResponsibilityRepository
-	roles *RoleService
+	responsibilities repositories.ResponsibilityRepository
+	roles            *RoleService
 }
 
-/**
- * NewResponsibilityService constructs a ResponsibilityService.
- */
+/** NewResponsibilityService constructs a ResponsibilityService. */
 func NewResponsibilityService(
-	resps repositories.ResponsibilityRepository,
+	responsibilities repositories.ResponsibilityRepository,
 	roles *RoleService,
 ) *ResponsibilityService {
-	return &ResponsibilityService{resps: resps, roles: roles}
+	return &ResponsibilityService{responsibilities: responsibilities, roles: roles}
 }
 
-/**
- * List returns all responsibilities for roleID after verifying role ownership.
- */
-func (svc *ResponsibilityService) List(ownerID, roleID int64) ([]models.Responsibility, error) {
-	if err := shared.ValidatePositiveID(roleID, "role_id"); err != nil {
-		return nil, err
+/** List returns all responsibilities for roleID after verifying role ownership. */
+func (service *ResponsibilityService) List(ownerID, roleID int64) ([]models.Responsibility, error) {
+	if validationError := shared.ValidatePositiveID(roleID, "role_id"); validationError != nil {
+		return nil, validationError
 	}
-	if _, err := svc.roles.FindOwned(ownerID, roleID); err != nil {
-		return nil, err
+
+	if _, ownershipError := service.roles.FindOwned(ownerID, roleID); ownershipError != nil {
+		return nil, ownershipError
 	}
-	return svc.resps.ListResponsibilitiesByRole(roleID), nil
+
+	return service.responsibilities.ListResponsibilitiesByRole(roleID), nil
 }
 
-/**
- * Create validates and attaches a new responsibility to an owned role.
- */
-func (svc *ResponsibilityService) Create(
+/** Create validates and attaches a new responsibility to an owned role. */
+func (service *ResponsibilityService) Create(
 	ownerID int64,
-	req models.ResponsibilityRequest,
+	request models.ResponsibilityRequest,
 ) (models.Responsibility, error) {
-	if err := shared.ValidatePositiveID(req.RoleID, "role_id"); err != nil {
-		return models.Responsibility{}, err
+	if validationError := shared.ValidatePositiveID(request.RoleID, "role_id"); validationError != nil {
+		return models.Responsibility{}, validationError
 	}
-	if _, err := svc.roles.FindOwned(ownerID, req.RoleID); err != nil {
-		return models.Responsibility{}, err
+
+	if _, ownershipError := service.roles.FindOwned(ownerID, request.RoleID); ownershipError != nil {
+		return models.Responsibility{}, ownershipError
 	}
-	name, err := shared.ValidateRequired(req.Name, "name", 150)
-	if err != nil {
-		return models.Responsibility{}, err
+
+	name, nameError := shared.ValidateRequired(request.Name, "name", 150)
+	if nameError != nil {
+		return models.Responsibility{}, nameError
 	}
-	return svc.resps.CreateResponsibility(models.Responsibility{
-		RoleID: req.RoleID, Name: name,
+
+	return service.responsibilities.CreateResponsibility(models.Responsibility{
+		RoleID: request.RoleID, Name: name,
 	})
 }
 
-/**
- * Delete verifies parent role ownership and deletes the responsibility.
- */
-func (svc *ResponsibilityService) Delete(ownerID, respID int64) error {
-	resp, err := svc.resps.FindResponsibilityByID(respID)
-	if err != nil {
-		if errors.Is(err, repositories.ErrNotFound) {
-			return shared.ErrNotFound
-		}
-		return err
+/** Delete verifies parent role ownership and deletes the responsibility. */
+func (service *ResponsibilityService) Delete(ownerID, responsibilityID int64) error {
+	responsibility, queryError := service.responsibilities.FindResponsibilityByID(responsibilityID)
+	if queryError != nil {
+		return shared.MapRepositoryError(queryError)
 	}
-	if _, err := svc.roles.FindOwned(ownerID, resp.RoleID); err != nil {
-		return err
+
+	if _, ownershipError := service.roles.FindOwned(ownerID, responsibility.RoleID); ownershipError != nil {
+		return ownershipError
 	}
-	return svc.resps.DeleteResponsibility(respID)
+
+	return service.responsibilities.DeleteResponsibility(responsibilityID)
 }

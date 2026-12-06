@@ -13,61 +13,67 @@ import (
 
 /** ListRolesByCompany returns all roles for companyID sorted ascending by _id. */
 func (store *Store) ListRolesByCompany(companyID int64) []models.Role {
-	ctx, cancel := store.queryContext()
+	requestContext, cancel := store.queryContext()
 	defer cancel()
 
 	filter := bson.D{{Key: "company_id", Value: companyID}}
-	findOpts := options.Find().SetSort(bson.D{{Key: "_id", Value: 1}})
-	cursor, err := store.collection("roles").Find(ctx, filter, findOpts)
-	if err != nil {
+	findOptions := options.Find().SetSort(bson.D{{Key: "_id", Value: 1}})
+	cursor, queryError := store.collection("roles").Find(requestContext, filter, findOptions)
+	if queryError != nil {
 		return make([]models.Role, 0)
 	}
-	defer cursor.Close(ctx)
+
+	defer cursor.Close(requestContext)
 
 	result := make([]models.Role, 0)
-	if err := cursor.All(ctx, &result); err != nil {
+
+	if decodeError := cursor.All(requestContext, &result); decodeError != nil {
 		return make([]models.Role, 0)
 	}
+
 	return result
 }
 
 /** FindRoleByID retrieves a role document from MongoDB by its int64 _id. */
 func (store *Store) FindRoleByID(roleID int64) (models.Role, error) {
-	ctx, cancel := store.queryContext()
+	requestContext, cancel := store.queryContext()
 	defer cancel()
 
 	filter := bson.D{{Key: "_id", Value: roleID}}
 	var role models.Role
-	err := store.collection("roles").FindOne(ctx, filter).Decode(&role)
-	if errors.Is(err, mongo.ErrNoDocuments) {
+	queryError := store.collection("roles").FindOne(requestContext, filter).Decode(&role)
+	if errors.Is(queryError, mongo.ErrNoDocuments) {
 		return models.Role{}, repositories.ErrNotFound
 	}
-	return role, err
+
+	return role, queryError
 }
 
 /** CreateRole inserts a new role document with an auto-incremented ID. */
 func (store *Store) CreateRole(role models.Role) (models.Role, error) {
-	ctx, cancel := store.queryContext()
+	requestContext, cancel := store.queryContext()
 	defer cancel()
 
-	nextSeq, err := store.nextID(ctx, "roles")
-	if err != nil {
-		return models.Role{}, err
+	nextSequence, sequenceError := store.nextID(requestContext, "roles")
+	if sequenceError != nil {
+		return models.Role{}, sequenceError
 	}
+
 	now := time.Now().UTC()
-	role.ID = nextSeq
+	role.ID = nextSequence
 	role.CreatedAt = now
 	role.UpdatedAt = now
 
-	if _, err := store.collection("roles").InsertOne(ctx, role); err != nil {
-		return models.Role{}, err
+	if _, insertError := store.collection("roles").InsertOne(requestContext, role); insertError != nil {
+		return models.Role{}, insertError
 	}
+
 	return role, nil
 }
 
 /** UpdateRole updates mutable role fields and returns the updated document. */
 func (store *Store) UpdateRole(role models.Role) (models.Role, error) {
-	ctx, cancel := store.queryContext()
+	requestContext, cancel := store.queryContext()
 	defer cancel()
 
 	filter := bson.D{{Key: "_id", Value: role.ID}}
@@ -75,28 +81,31 @@ func (store *Store) UpdateRole(role models.Role) (models.Role, error) {
 		{Key: "name", Value: role.Name},
 		{Key: "updated_at", Value: time.Now().UTC()},
 	}}}
-	opts := options.FindOneAndUpdate().SetReturnDocument(options.After)
+	updateOptions := options.FindOneAndUpdate().SetReturnDocument(options.After)
 
 	var updated models.Role
-	err := store.collection("roles").FindOneAndUpdate(ctx, filter, update, opts).Decode(&updated)
-	if errors.Is(err, mongo.ErrNoDocuments) {
+	updateError := store.collection("roles").FindOneAndUpdate(requestContext, filter, update, updateOptions).Decode(&updated)
+	if errors.Is(updateError, mongo.ErrNoDocuments) {
 		return models.Role{}, repositories.ErrNotFound
 	}
-	return updated, err
+
+	return updated, updateError
 }
 
 /** DeleteRole removes a role document by _id from MongoDB. */
 func (store *Store) DeleteRole(roleID int64) error {
-	ctx, cancel := store.queryContext()
+	requestContext, cancel := store.queryContext()
 	defer cancel()
 
 	filter := bson.D{{Key: "_id", Value: roleID}}
-	res, err := store.collection("roles").DeleteOne(ctx, filter)
-	if err != nil {
-		return err
+	result, deleteError := store.collection("roles").DeleteOne(requestContext, filter)
+	if deleteError != nil {
+		return deleteError
 	}
-	if res.DeletedCount == 0 {
+
+	if result.DeletedCount == 0 {
 		return repositories.ErrNotFound
 	}
+
 	return nil
 }

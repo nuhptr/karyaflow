@@ -16,26 +16,28 @@ import (
  * sequence ID and normalizing the email address.
  */
 func (store *Store) CreateUser(user models.User) (models.User, error) {
-	ctx, cancel := store.queryContext()
+	requestContext, cancel := store.queryContext()
 	defer cancel()
 
-	nextSeq, err := store.nextID(ctx, "users")
-	if err != nil {
-		return models.User{}, err
+	nextSequence, sequenceError := store.nextID(requestContext, "users")
+	if sequenceError != nil {
+		return models.User{}, sequenceError
 	}
 
 	now := time.Now().UTC()
-	user.ID = nextSeq
+	user.ID = nextSequence
 	user.Email = strings.ToLower(strings.TrimSpace(user.Email))
 	user.CreatedAt = now
 	user.UpdatedAt = now
 
-	if _, err := store.collection("users").InsertOne(ctx, user); err != nil {
-		if mongo.IsDuplicateKeyError(err) {
+	if _, insertError := store.collection("users").InsertOne(requestContext, user); insertError != nil {
+		if mongo.IsDuplicateKeyError(insertError) {
 			return models.User{}, repositories.ErrConflict
 		}
-		return models.User{}, err
+
+		return models.User{}, insertError
 	}
+
 	return user, nil
 }
 
@@ -44,32 +46,34 @@ func (store *Store) CreateUser(user models.User) (models.User, error) {
  * using a parameterized BSON filter.
  */
 func (store *Store) FindUserByEmail(email string) (models.User, error) {
-	ctx, cancel := store.queryContext()
+	requestContext, cancel := store.queryContext()
 	defer cancel()
 
 	target := strings.ToLower(strings.TrimSpace(email))
 	filter := bson.D{{Key: "email", Value: target}}
 
 	var user models.User
-	err := store.collection("users").FindOne(ctx, filter).Decode(&user)
-	if errors.Is(err, mongo.ErrNoDocuments) {
+	queryError := store.collection("users").FindOne(requestContext, filter).Decode(&user)
+	if errors.Is(queryError, mongo.ErrNoDocuments) {
 		return models.User{}, repositories.ErrNotFound
 	}
-	return user, err
+
+	return user, queryError
 }
 
 /**
  * FindUserByID retrieves a user document from MongoDB by its int64 _id.
  */
 func (store *Store) FindUserByID(userID int64) (models.User, error) {
-	ctx, cancel := store.queryContext()
+	requestContext, cancel := store.queryContext()
 	defer cancel()
 
 	filter := bson.D{{Key: "_id", Value: userID}}
 	var user models.User
-	err := store.collection("users").FindOne(ctx, filter).Decode(&user)
-	if errors.Is(err, mongo.ErrNoDocuments) {
+	queryError := store.collection("users").FindOne(requestContext, filter).Decode(&user)
+	if errors.Is(queryError, mongo.ErrNoDocuments) {
 		return models.User{}, repositories.ErrNotFound
 	}
-	return user, err
+
+	return user, queryError
 }
