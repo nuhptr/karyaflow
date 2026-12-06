@@ -64,7 +64,7 @@ func getEnv(key, fallback string) string {
  */
 func generateDevSecret() string {
 	buffer := make([]byte, 32)
-	if _, err := rand.Read(buffer); err != nil {
+	if _, readError := rand.Read(buffer); readError != nil {
 		return "karyaflow-dev-fallback-secret-change-in-prod"
 	}
 	return hex.EncodeToString(buffer)
