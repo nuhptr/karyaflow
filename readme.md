@@ -1,83 +1,112 @@
 # KaryaFlow
 
-Modern Human Resource Information System (HRIS) web application built with **Nuxt 4** on the frontend and **Golang + Gin + MongoDB Atlas** on the backend.
+KaryaFlow is an HRIS platform for organizing company, employee, team, and role data. The application combines a Nuxt frontend with a Go API and supports MongoDB Atlas as well as an in-memory development store.
 
-## Architecture
+## Overview
 
-- **Frontend (`frontend/`)**: Nuxt 4 + TypeScript + Tailwind CSS v4 + Pinia following **MVVM** (Models, Services, ViewModels, Views) and **SOLID** principles.
-- **Backend (`backend/`)**: Go + **Gin** + **MongoDB Go Driver v2** (with automatic in-memory fallback when `MONGODB_URI` is unset) following **MVC** (Models, Views, Controllers, Services, Repositories, Middleware) and **SOLID** principles.
-- **Security & Clean Code**: Every source file is strictly under 120 lines, uses descriptive variable names (no single-character identifiers), documents every function's use-case with `/** */`, and enforces PBKDF2-SHA256 password hashing, HS256 JWT with revocation, strict CORS, rate limiting, 1MB body limit, security headers, ownership isolation, and parameterized BSON queries.
-   - **Token lifecycle**: Access JWTs expire in 15 minutes, revocation is persisted in the denylist collection, and 7-day refresh tokens rotate on every use with their SHA-256 hash stored in MongoDB (reuse revokes the whole family).
-- **Monorepo**: Bun workspaces (`backend`, `frontend`) orchestrated by Turborepo; run everything from the root with `bun run <task>`.
+| Area | Technology | Architecture |
+| --- | --- | --- |
+| Frontend | Nuxt 4, TypeScript, Tailwind CSS v4, Reka UI, Pinia | MVVM |
+| Backend | Go, Gin, MongoDB Go Driver v2 | MVC |
+| Workspace | Bun workspaces, Turborepo | Monorepo |
 
-## Monorepo Commands
+The backend uses layered repositories and falls back to in-memory storage when `MONGODB_URI` is not configured. In-memory data is temporary and is lost when the server restarts.
 
-Install dependencies once from the root, then use the Turbo scripts:
+## Security
+
+- Passwords are hashed with PBKDF2-SHA256.
+- Access tokens are HS256 JWTs with a 15-minute lifetime and revocation support.
+- Seven-day refresh tokens rotate when used; token hashes are persisted, and detected reuse revokes the token family.
+- API protections include strict CORS, rate limiting, a 1 MB request body limit, security headers, ownership checks, and parameterized BSON queries.
+
+## Requirements
+
+- Bun 1.3.11
+- Node.js 26 or newer
+- Go 1.25 or newer
+- MongoDB Atlas, if persistent storage is required
+
+## Getting Started
+
+### 1. Install workspace dependencies
+
+Run commands from the repository root:
 
 ```bash
 bun install
-bun run dev          # Nuxt dev server + Go API together
-bun run build        # both builds
-bun run test         # Go tests (frontend has no test script yet)
-bun run typecheck    # Nuxt typecheck + go vet
-bun run lint         # gofmt check (frontend has no lint script yet)
 ```
 
-Tasks without a script in a workspace are skipped by Turbo, not treated as errors.
+### 2. Configure the backend
 
-## Quick Start
-
-### Backend (Go + Gin + MongoDB Atlas)
+Create the backend environment file:
 
 ```bash
-cd backend
-cp .env.example .env
-# Edit .env and set MONGODB_URI to your MongoDB Atlas connection string
-go run ./app
+cp backend/.env.example backend/.env
 ```
 
-If `MONGODB_URI` is left empty, the server runs with an in-memory store for instant local testing.
+Set `MONGODB_URI` in `backend/.env` to use MongoDB Atlas. Leave it unset to use the temporary in-memory store.
 
-Default API URL: `http://localhost:8080/api/v1`
-
-#### Generating a JWT secret for `.env`
-
-The value stored in `.env` is the JWT **secret** (`JWT_SECRET`), used to sign tokens — not the token itself. Generate a long random value:
+Configure `JWT_SECRET` with a secure, random value. Generate one with:
 
 ```bash
 openssl rand -base64 32
-# or, with Bun:
+```
+or, with Bun:
+
+```bash
 bun -e 'console.log(require("crypto").randomBytes(32).toString("base64"))'
 ```
 
-Paste the result into `backend/.env`:
+If `JWT_SECRET` is omitted, the backend generates a temporary secret at startup. Existing tokens will become invalid after a restart. Always configure a persistent secret in production.
 
-```
-JWT_SECRET=<generated-value>
-```
+### 3. Start the application
 
-When `JWT_SECRET` is unset, the backend generates an ephemeral random secret on every boot (local development only) — all previously issued tokens become invalid after a restart. Always set it explicitly in production.
-
-### Frontend (Nuxt 4 + Bun)
+From the repository root, run:
 
 ```bash
-cd frontend
-bun install
 bun run dev
 ```
 
-Default UI URL: `http://localhost:3000`
+The frontend is available at `http://localhost:3000`; the API is available at `http://localhost:8080/api/v1`.
+
+To run the backend separately:
+
+```bash
+cd backend
+go run ./app
+```
+
+## Workspace Commands
+
+Run these commands from the repository root:
+
+| Command | Description |
+| --- | --- |
+| `bun run dev` | Start the frontend and backend development servers |
+| `bun run build` | Build both applications |
+| `bun run test` | Run available workspace tests (currently the backend test suite) |
+| `bun run typecheck` | Run frontend type checking and `go vet` |
+| `bun run lint` | Check Go formatting with `gofmt` |
+
+The frontend does not currently define test or lint scripts, so Turborepo skips those workspace tasks.
 
 ## Verification
 
-```bash
-# Backend
-cd backend && go vet ./... && go test -race ./... && go build -o server ./app
+Run the frontend checks from the repository root:
 
-# Frontend
-cd frontend && bun run typecheck && bun run build
+```bash
+bun run typecheck
+bun run build
+```
+
+Run backend checks from the `backend/` directory:
+
+```bash
+go test -race ./...
+go vet ./...
+go build ./...
 ```
 
 ## License
 
-MIT — see [LICENSE](./LICENSE).
+KaryaFlow is distributed under the MIT License. See [LICENSE](./LICENSE) for details.

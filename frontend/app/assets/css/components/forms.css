@@ -1,0 +1,62 @@
+/**
+ * Form styles for the shared FormInput, BaseAutocomplete, and modal forms.
+ */
+
+@layer components {
+   /** Groups a label, control, and optional error message into one field. */
+   .field-group {
+      @apply space-y-1.5;
+   }
+
+   /** Identifies a form control for its accessible label. */
+   .field-label {
+      @apply block text-sm font-medium text-ink-700;
+   }
+
+   /** Standard text or select control with focus feedback. */
+   .field-control {
+      @apply w-full rounded-xl border border-surface-200 bg-white px-3.5 py-2.5 text-sm text-ink-900 outline-none transition placeholder:text-slate-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20;
+   }
+
+   /** Compact inline control for dense forms and card footers. */
+   .field-control-compact {
+      @apply min-w-0 flex-1 rounded-xl border border-surface-200 bg-white px-3 py-2 text-xs text-ink-900 outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/15;
+   }
+
+   /** Inline validation message and required marker. */
+   .field-error {
+      @apply text-xs text-rose-600;
+   }
+
+   .field-required {
+      @apply text-rose-600;
+   }
+
+   /** Vertical stack of form fields. */
+   .form-stack {
+      @apply space-y-4;
+   }
+
+   /** Responsive two- and three-column form rows. */
+   .form-grid-2 {
+      @apply grid gap-4 sm:grid-cols-2;
+   }
+
+   .form-grid-3 {
+      @apply grid gap-4 sm:grid-cols-3;
+   }
+
+   /** Boolean field row and its checkbox. */
+   .form-check {
+      @apply flex items-center gap-2 text-sm text-ink-700;
+   }
+
+   .form-checkbox {
+      @apply size-4 rounded border-surface-200;
+   }
+
+   /** Right-aligned action row at the end of a form. */
+   .form-actions {
+      @apply flex justify-end gap-2 pt-2;
+   }
+}

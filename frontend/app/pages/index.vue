@@ -49,36 +49,23 @@ async function handleDelete(company: Company): Promise<void> {
 </script>
 
 <template>
-   <section class="space-y-6">
-      <div class="flex flex-wrap items-center justify-between gap-4">
+   <section class="page-section">
+      <div class="page-heading">
          <div>
-            <h1 class="text-2xl font-bold tracking-tight text-ink-900">Companies</h1>
-            <p class="mt-1 text-sm text-ink-600">Select a company workspace or create a new one.</p>
+            <h1 class="page-title">Companies</h1>
+            <p class="page-description">Select a company workspace or create a new one.</p>
          </div>
-         <button
-            type="button"
-            class="rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-700"
-            @click="openCreate"
-         >
+         <button type="button" class="btn-primary" @click="openCreate">
             + New company
          </button>
       </div>
 
-      <div
-         v-if="companyStore.error"
-         role="alert"
-         class="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700"
-      >
+      <div v-if="companyStore.error" role="alert" class="alert-error">
          {{ companyStore.error }}
       </div>
 
-      <div v-if="companyStore.loading" class="py-12 text-center text-sm text-ink-600">
-         Loading companies...
-      </div>
-      <div
-         v-else-if="companyStore.companies.length"
-         class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3"
-      >
+      <div v-if="companyStore.loading" class="state-loading">Loading companies...</div>
+      <div v-else-if="companyStore.companies.length" class="grid-companies">
          <CompanyCard
             v-for="company in companyStore.companies"
             :key="company.id"
@@ -87,12 +74,9 @@ async function handleDelete(company: Company): Promise<void> {
             @delete="handleDelete"
          />
       </div>
-      <div
-         v-else
-         class="rounded-2xl border border-dashed border-surface-200 bg-white p-12 text-center"
-      >
-         <p class="text-sm font-medium text-ink-700">No companies yet.</p>
-         <p class="mt-1 text-xs text-ink-600">
+      <div v-else class="empty-state">
+         <p class="empty-state-title">No companies yet.</p>
+         <p class="empty-state-copy">
             Create your first company to start managing teams and employees.
          </p>
       </div>
@@ -102,21 +86,14 @@ async function handleDelete(company: Company): Promise<void> {
          :title="editingCompany ? 'Edit Company' : 'Create Company'"
          @close="modalOpen = false"
       >
-         <form class="space-y-4" @submit.prevent="handleSubmit">
+         <form class="form-stack" @submit.prevent="handleSubmit">
             <FormInput v-model="formName" label="Company name" required placeholder="Acme Corp" />
             <FormInput v-model="formLogo" label="Logo URL (optional)" placeholder="https://..." />
-            <div class="flex justify-end gap-2 pt-2">
-               <button
-                  type="button"
-                  class="rounded-xl border border-surface-200 px-4 py-2 text-sm text-ink-700"
-                  @click="modalOpen = false"
-               >
+            <div class="form-actions">
+               <button type="button" class="btn-secondary" @click="modalOpen = false">
                   Cancel
                </button>
-               <button
-                  type="submit"
-                  class="rounded-xl bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-700"
-               >
+               <button type="submit" class="btn-primary-sm">
                   {{ editingCompany ? 'Save changes' : 'Create' }}
                </button>
             </div>

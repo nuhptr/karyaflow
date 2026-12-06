@@ -1,0 +1,51 @@
+/**
+ * Button styles shared by pages, dialogs, and cards.
+ * Every variant keeps the same contract so they remain interchangeable.
+ */
+
+@layer components {
+   /** Primary call-to-action for a page. */
+   .btn-primary {
+      @apply rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-700;
+   }
+
+   /** Space-efficient primary action used inside dialogs and page headings. */
+   .btn-primary-sm {
+      @apply rounded-xl bg-brand-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-brand-700;
+   }
+
+   /** Full-width primary action used on authentication forms. */
+   .btn-primary-block {
+      @apply w-full rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-700 disabled:opacity-60;
+   }
+
+   /** Neutral secondary action such as cancel. */
+   .btn-secondary {
+      @apply rounded-xl border border-surface-200 px-4 py-2 text-sm font-medium text-ink-700 transition hover:bg-surface-100;
+   }
+
+   /** Low-emphasis edit action on cards and tables. */
+   .btn-quiet {
+      @apply rounded-lg px-2.5 py-1.5 text-xs font-medium text-ink-600 transition hover:bg-surface-100 hover:text-ink-900;
+   }
+
+   /** Destructive delete action on cards and tables. */
+   .btn-danger {
+      @apply rounded-lg px-2.5 py-1.5 text-xs font-medium text-rose-600 transition hover:bg-rose-50;
+   }
+
+   /** Text-only destructive action for inline list items. */
+   .btn-danger-link {
+      @apply shrink-0 font-semibold text-rose-600 transition hover:underline;
+   }
+
+   /** Compact positive action for inline forms. */
+   .btn-add {
+      @apply shrink-0 rounded-xl bg-brand-600 px-3 py-2 text-xs font-semibold text-white transition hover:bg-brand-700;
+   }
+
+   /** Compact primary link used to open a workspace. */
+   .btn-cta {
+      @apply rounded-lg bg-brand-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-brand-700;
+   }
+}

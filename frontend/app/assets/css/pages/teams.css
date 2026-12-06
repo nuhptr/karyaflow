@@ -1,0 +1,10 @@
+/**
+ * Styles for the teams page (pages/companies/[id]/teams.vue).
+ */
+
+@layer components {
+   /** Responsive grid of team cards. */
+   .grid-teams {
+      @apply grid gap-4 sm:grid-cols-2 lg:grid-cols-3;
+   }
+}

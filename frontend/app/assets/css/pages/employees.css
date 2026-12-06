@@ -1,0 +1,15 @@
+/**
+ * Styles for the employees page (pages/companies/[id]/employees.vue).
+ */
+
+@layer components {
+   /** Four-column responsive filter bar grid. */
+   .grid-filters {
+      @apply grid gap-3 sm:grid-cols-4;
+   }
+
+   /** Search field spanning two filter columns. */
+   .filter-search {
+      @apply sm:col-span-2;
+   }
+}

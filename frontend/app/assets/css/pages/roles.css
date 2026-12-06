@@ -1,0 +1,10 @@
+/**
+ * Styles for the roles page (pages/companies/[id]/roles.vue).
+ */
+
+@layer components {
+   /** Responsive grid of role cards. */
+   .grid-roles {
+      @apply grid gap-5 md:grid-cols-2;
+   }
+}
