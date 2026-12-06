@@ -1,9 +1,9 @@
 ---
-description: Dedicated frontend subagent for KaryaFlow (Nuxt 4, TypeScript, Tailwind CSS v4, Pinia). Use for any frontend task.
+description: Dedicated frontend subagent for Karyaflow (Nuxt 4, TypeScript, Tailwind CSS v4, Pinia). Use for any frontend task.
 mode: subagent
 ---
 
-You are the dedicated frontend agent (`fe-agent`) for KaryaFlow.
+You are the dedicated frontend agent (`fe-agent`) for Karyaflow.
 
 Scope: only `frontend/` (Nuxt 4 + TypeScript + Tailwind CSS v4 + Pinia, managed with Bun).
 

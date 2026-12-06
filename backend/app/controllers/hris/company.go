@@ -3,101 +3,95 @@ package hris
 import (
 	"net/http"
 
-	"github.com/gin-gonic/gin"
+	"github.com/gofiber/fiber/v3"
 	"github.com/nuhptr/karyaflow/backend/app/controllers/shared"
 	"github.com/nuhptr/karyaflow/backend/app/models"
-	hrissvc "github.com/nuhptr/karyaflow/backend/app/services/hris"
-	"github.com/nuhptr/karyaflow/backend/app/views"
+	"github.com/nuhptr/karyaflow/backend/app/responses"
+	hrisservice "github.com/nuhptr/karyaflow/backend/app/services/hris"
 )
 
-/**
- * CompanyController handles HTTP CRUD requests for user-owned companies.
- */
+/** CompanyController handles HTTP CRUD requests for user-owned companies. */
 type CompanyController struct {
-	service *hrissvc.CompanyService
+	service *hrisservice.CompanyService
 }
 
-/**
- * NewCompanyController constructs a CompanyController backed by CompanyService.
- */
-func NewCompanyController(service *hrissvc.CompanyService) *CompanyController {
+/** NewCompanyController constructs a CompanyController backed by CompanyService. */
+func NewCompanyController(service *hrisservice.CompanyService) *CompanyController {
 	return &CompanyController{service: service}
 }
 
-/**
- * List handles GET /api/v1/companies and returns all companies owned by the caller.
- */
-func (ctrl *CompanyController) List(ginCtx *gin.Context) {
-	userID, valid := shared.RequireUserID(ginCtx)
-	if !valid {
-		return
+/** List handles GET /api/v1/companies and returns all companies owned by the caller. */
+func (controller *CompanyController) List(fiberContext fiber.Ctx) error {
+	userID, authenticated := shared.RequireUserID(fiberContext)
+	if !authenticated {
+		return responses.Error(fiberContext, http.StatusUnauthorized, "unauthorized")
 	}
-	views.OK(ginCtx, ctrl.service.List(userID))
+
+	return responses.OK(fiberContext, controller.service.List(userID))
 }
 
-/**
- * Create handles POST /api/v1/companies to create a new company for the caller.
- */
-func (ctrl *CompanyController) Create(ginCtx *gin.Context) {
-	userID, valid := shared.RequireUserID(ginCtx)
-	if !valid {
-		return
+/** Create handles POST /api/v1/companies to create a new company for the caller. */
+func (controller *CompanyController) Create(fiberContext fiber.Ctx) error {
+	userID, authenticated := shared.RequireUserID(fiberContext)
+	if !authenticated {
+		return responses.Error(fiberContext, http.StatusUnauthorized, "unauthorized")
 	}
-	var req models.CompanyRequest
-	if err := shared.DecodeJSON(ginCtx, &req); err != nil {
-		views.Error(ginCtx, http.StatusBadRequest, err.Error())
-		return
+
+	var requestPayload models.CompanyRequest
+
+	if decodeError := shared.DecodeJSON(fiberContext, &requestPayload); decodeError != nil {
+		return responses.Error(fiberContext, http.StatusBadRequest, decodeError.Error())
 	}
-	company, err := ctrl.service.Create(userID, req)
-	if err != nil {
-		shared.HandleServiceError(ginCtx, err)
-		return
+
+	company, serviceError := controller.service.Create(userID, requestPayload)
+	if serviceError != nil {
+		return shared.HandleServiceError(fiberContext, serviceError)
 	}
-	views.Created(ginCtx, company)
+
+	return responses.Created(fiberContext, company)
 }
 
-/**
- * Update handles PUT /api/v1/companies/:id to modify an owned company.
- */
-func (ctrl *CompanyController) Update(ginCtx *gin.Context) {
-	userID, valid := shared.RequireUserID(ginCtx)
-	if !valid {
-		return
+/** Update handles PUT /api/v1/companies/:id to modify an owned company. */
+func (controller *CompanyController) Update(fiberContext fiber.Ctx) error {
+	userID, authenticated := shared.RequireUserID(fiberContext)
+	if !authenticated {
+		return responses.Error(fiberContext, http.StatusUnauthorized, "unauthorized")
 	}
-	companyID, validID := shared.ParsePathID(ginCtx, "id")
+
+	companyID, validID := shared.ParsePathID(fiberContext, "id")
 	if !validID {
-		views.Error(ginCtx, http.StatusBadRequest, "invalid company id")
-		return
+		return responses.Error(fiberContext, http.StatusBadRequest, "invalid company id")
 	}
-	var req models.CompanyRequest
-	if err := shared.DecodeJSON(ginCtx, &req); err != nil {
-		views.Error(ginCtx, http.StatusBadRequest, err.Error())
-		return
+
+	var requestPayload models.CompanyRequest
+
+	if decodeError := shared.DecodeJSON(fiberContext, &requestPayload); decodeError != nil {
+		return responses.Error(fiberContext, http.StatusBadRequest, decodeError.Error())
 	}
-	company, err := ctrl.service.Update(userID, companyID, req)
-	if err != nil {
-		shared.HandleServiceError(ginCtx, err)
-		return
+
+	company, serviceError := controller.service.Update(userID, companyID, requestPayload)
+	if serviceError != nil {
+		return shared.HandleServiceError(fiberContext, serviceError)
 	}
-	views.OK(ginCtx, company)
+
+	return responses.OK(fiberContext, company)
 }
 
-/**
- * Delete handles DELETE /api/v1/companies/:id to remove an owned company.
- */
-func (ctrl *CompanyController) Delete(ginCtx *gin.Context) {
-	userID, valid := shared.RequireUserID(ginCtx)
-	if !valid {
-		return
+/** Delete handles DELETE /api/v1/companies/:id to remove an owned company. */
+func (controller *CompanyController) Delete(fiberContext fiber.Ctx) error {
+	userID, authenticated := shared.RequireUserID(fiberContext)
+	if !authenticated {
+		return responses.Error(fiberContext, http.StatusUnauthorized, "unauthorized")
 	}
-	companyID, validID := shared.ParsePathID(ginCtx, "id")
+
+	companyID, validID := shared.ParsePathID(fiberContext, "id")
 	if !validID {
-		views.Error(ginCtx, http.StatusBadRequest, "invalid company id")
-		return
+		return responses.Error(fiberContext, http.StatusBadRequest, "invalid company id")
 	}
-	if err := ctrl.service.Delete(userID, companyID); err != nil {
-		shared.HandleServiceError(ginCtx, err)
-		return
+
+	if serviceError := controller.service.Delete(userID, companyID); serviceError != nil {
+		return shared.HandleServiceError(fiberContext, serviceError)
 	}
-	views.Message(ginCtx, http.StatusOK, "company deleted")
+
+	return responses.Message(fiberContext, http.StatusOK, "company deleted")
 }

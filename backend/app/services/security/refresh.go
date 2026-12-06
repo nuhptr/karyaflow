@@ -2,9 +2,6 @@ package security
 
 import (
 	"context"
-	"crypto/rand"
-	"encoding/base64"
-	"encoding/hex"
 	"errors"
 	"time"
 
@@ -20,95 +17,89 @@ var ErrInvalidRefreshToken = errors.New("invalid refresh token")
  * are stored, with reuse detection revoking the entire token family.
  */
 type RefreshService struct {
-	repo repositories.RefreshTokenRepository
-	ttl  time.Duration
+	repository repositories.RefreshTokenRepository
+	timeToLive time.Duration
 }
 
 /** NewRefreshService constructs a rotating refresh token service with an injected repository. */
-func NewRefreshService(repo repositories.RefreshTokenRepository, ttl time.Duration) *RefreshService {
-	return &RefreshService{repo: repo, ttl: ttl}
+func NewRefreshService(repository repositories.RefreshTokenRepository, timeToLive time.Duration) *RefreshService {
+	return &RefreshService{repository: repository, timeToLive: timeToLive}
 }
 
 /** Issue creates a new token family and returns its first opaque refresh token. */
-func (svc *RefreshService) Issue(ctx context.Context, userID int64) (string, error) {
-	familyID, err := randomHex(16)
-	if err != nil {
-		return "", err
+func (service *RefreshService) Issue(requestContext context.Context, userID int64) (string, error) {
+	familyID, randomError := randomHex(16)
+	if randomError != nil {
+		return "", randomError
 	}
-	return svc.issueInFamily(ctx, userID, familyID)
+
+	return service.issueInFamily(requestContext, userID, familyID)
 }
 
 /**
  * Rotate validates and consumes the presented token, then issues a successor
  * in the same family; reuse of a consumed token revokes the whole family.
  */
-func (svc *RefreshService) Rotate(ctx context.Context, presented string) (int64, string, error) {
+func (service *RefreshService) Rotate(requestContext context.Context, presented string) (int64, string, error) {
 	if presented == "" {
 		return 0, "", ErrInvalidRefreshToken
 	}
+
 	hash := HashToken(presented)
-	record, err := svc.repo.FindRefreshToken(ctx, hash)
-	if err != nil {
+	record, queryError := service.repository.FindRefreshToken(requestContext, hash)
+	if queryError != nil {
 		return 0, "", ErrInvalidRefreshToken
 	}
+
 	if record.Used || !time.Now().UTC().Before(record.ExpiresAt) {
 		if record.Used {
-			_ = svc.repo.DeleteRefreshTokenFamily(ctx, record.FamilyID)
+			_ = service.repository.DeleteRefreshTokenFamily(requestContext, record.FamilyID)
 		}
+
 		return 0, "", ErrInvalidRefreshToken
 	}
-	if err := svc.repo.MarkRefreshTokenUsed(ctx, hash); err != nil {
+
+	if updateError := service.repository.MarkRefreshTokenUsed(requestContext, hash); updateError != nil {
 		return 0, "", ErrInvalidRefreshToken
 	}
-	newToken, err := svc.issueInFamily(ctx, record.UserID, record.FamilyID)
-	if err != nil {
-		return 0, "", err
+
+	newToken, issueError := service.issueInFamily(requestContext, record.UserID, record.FamilyID)
+	if issueError != nil {
+		return 0, "", issueError
 	}
+
 	return record.UserID, newToken, nil
 }
 
 /** RevokeFamily deletes every refresh token belonging to the presented token's family. */
-func (svc *RefreshService) RevokeFamily(ctx context.Context, presented string) {
+func (service *RefreshService) RevokeFamily(requestContext context.Context, presented string) {
 	if presented == "" {
 		return
 	}
-	record, err := svc.repo.FindRefreshToken(ctx, HashToken(presented))
-	if err != nil {
+
+	record, queryError := service.repository.FindRefreshToken(requestContext, HashToken(presented))
+	if queryError != nil {
 		return
 	}
-	_ = svc.repo.DeleteRefreshTokenFamily(ctx, record.FamilyID)
+
+	_ = service.repository.DeleteRefreshTokenFamily(requestContext, record.FamilyID)
 }
 
 /** issueInFamily stores the digest of a fresh token and returns the raw token to the caller. */
-func (svc *RefreshService) issueInFamily(ctx context.Context, userID int64, familyID string) (string, error) {
-	rawToken, err := randomToken()
-	if err != nil {
-		return "", err
+func (service *RefreshService) issueInFamily(requestContext context.Context, userID int64, familyID string) (string, error) {
+	rawToken, randomError := randomToken()
+	if randomError != nil {
+		return "", randomError
 	}
+
 	record := models.RefreshToken{
 		Hash: HashToken(rawToken), UserID: userID, FamilyID: familyID,
-		ExpiresAt: time.Now().UTC().Add(svc.ttl),
+		ExpiresAt: time.Now().UTC().Add(service.timeToLive),
 	}
-	if err := svc.repo.SaveRefreshToken(ctx, record); err != nil {
-		return "", err
+
+	if saveError := service.repository.SaveRefreshToken(requestContext, record); saveError != nil {
+		return "", saveError
 	}
+
 	return rawToken, nil
-}
-
-/** randomToken returns 32 cryptographically random bytes as a URL-safe base64 string. */
-func randomToken() (string, error) {
-	buffer := make([]byte, 32)
-	if _, err := rand.Read(buffer); err != nil {
-		return "", err
-	}
-	return base64.RawURLEncoding.EncodeToString(buffer), nil
-}
-
-/** randomHex returns byteCount cryptographically random bytes encoded as lowercase hex. */
-func randomHex(byteCount int) (string, error) {
-	buffer := make([]byte, byteCount)
-	if _, err := rand.Read(buffer); err != nil {
-		return "", err
-	}
-	return hex.EncodeToString(buffer), nil
 }

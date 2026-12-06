@@ -36,3 +36,13 @@ type EmployeeRequest struct {
 	Photo     string `json:"photo"`
 	Verified  bool   `json:"verified"`
 }
+
+/**
+ * EmployeeFilter holds query parameters for filtering company employees.
+ */
+type EmployeeFilter struct {
+	CompanyID int64
+	TeamID    int64
+	RoleID    int64
+	Search    string
+}

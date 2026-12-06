@@ -1,0 +1,46 @@
+/**
+ * Button styles shared by pages, dialogs, and cards.
+ * Every variant keeps the same contract so they remain interchangeable.
+ */
+
+@layer components {
+   /** Primary call-to-action for a page, dialog, or heading. */
+   .btn-primary {
+      @apply rounded-xl bg-brand-600 px-3.5 py-2 text-xs font-medium text-white shadow-2xs transition hover:bg-brand-700 disabled:opacity-60;
+   }
+
+   /** Full-width primary action used on authentication forms. */
+   .btn-primary-block {
+      @apply w-full rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-medium text-white shadow-2xs transition hover:bg-brand-700 disabled:opacity-60;
+   }
+
+   /** Neutral secondary action such as cancel. */
+   .btn-secondary {
+      @apply rounded-xl border border-surface-200 bg-white px-3.5 py-2 text-xs font-medium text-ink-700 shadow-2xs transition hover:bg-surface-50 disabled:opacity-60;
+   }
+
+   /** Low-emphasis edit action on cards and tables. */
+   .btn-quiet {
+      @apply rounded-lg px-2.5 py-1.5 text-xs font-medium text-ink-600 transition hover:bg-surface-100 hover:text-ink-900;
+   }
+
+   /** Destructive delete action on cards and tables. */
+   .btn-danger {
+      @apply rounded-lg px-2.5 py-1.5 text-xs font-medium text-rose-600 transition hover:bg-rose-50;
+   }
+
+   /** Text-only destructive action for inline list items. */
+   .btn-danger-link {
+      @apply shrink-0 font-medium text-rose-600 transition hover:underline;
+   }
+
+   /** Compact positive action for inline forms. */
+   .btn-add {
+      @apply shrink-0 rounded-xl bg-brand-600 px-3 py-2 text-xs font-medium text-white transition hover:bg-brand-700 disabled:opacity-60;
+   }
+
+   /** Compact primary link used to open a workspace. */
+   .btn-cta {
+      @apply inline-flex shrink-0 items-center justify-center rounded-lg border border-surface-200 bg-white px-3 py-1.5 text-xs font-medium text-ink-900 shadow-2xs transition hover:bg-surface-50;
+   }
+}

@@ -1,3 +1,6 @@
+import type { Role } from '~/models/role.model'
+import type { Team } from '~/models/team.model'
+
 /**
  * Supported gender values for employee records.
  */
@@ -62,4 +65,18 @@ export interface UpdateEmployeePayload {
    readonly phone: string
    readonly photo?: string
    readonly verified?: boolean
+}
+
+/**
+ * Resolves a display team name for an employee using embedded API metadata or the teams list.
+ */
+export function resolveEmployeeTeamName(employee: Employee, teams: readonly Team[]): string {
+   return employee.team_name || teams.find((team) => team.id === employee.team_id)?.name || '—'
+}
+
+/**
+ * Resolves a display role title for an employee using embedded API metadata or the roles list.
+ */
+export function resolveEmployeeRoleName(employee: Employee, roles: readonly Role[]): string {
+   return employee.role_name || roles.find((role) => role.id === employee.role_id)?.name || '—'
 }

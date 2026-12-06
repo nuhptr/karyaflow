@@ -1,5 +1,5 @@
 /**
- * Company domain entity managed within KaryaFlow.
+ * Company domain entity managed within Karyaflow.
  */
 export interface Company {
    readonly id: number

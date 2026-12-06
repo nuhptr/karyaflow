@@ -1,0 +1,27 @@
+/**
+ * Composition root for Karyaflow styles.
+ * Owns import order only — every rule lives in a purpose-based module.
+ */
+@import 'tailwindcss';
+
+@import './tokens.css';
+@import './base.css';
+
+@import './layouts/default.css';
+@import './layouts/auth.css';
+
+@import './pages/base.css';
+@import './pages/companies.css';
+@import './pages/company-overview.css';
+@import './pages/employees.css';
+@import './pages/teams.css';
+@import './pages/roles.css';
+@import './pages/auth.css';
+
+@import './components/sidebar.css';
+@import './components/buttons.css';
+@import './components/forms.css';
+@import './components/cards.css';
+@import './components/table.css';
+@import './components/modal.css';
+@import './components/autocomplete.css';

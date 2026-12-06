@@ -25,12 +25,15 @@ export const useCompanyStore = defineStore('company', () => {
 
    /** Loads all companies accessible to the authenticated user. */
    async function fetchCompanies(): Promise<void> {
+      if (loading.value) return
+
       loading.value = true
       error.value = null
+
       try {
          companies.value = await service.list()
-      } catch (err) {
-         error.value = extractApiError(err, 'Failed to load companies')
+      } catch (requestError) {
+         error.value = extractApiError(requestError, 'Failed to load companies')
       } finally {
          loading.value = false
       }
@@ -43,8 +46,8 @@ export const useCompanyStore = defineStore('company', () => {
          const created = await service.create(payload)
          companies.value = [created, ...companies.value]
          return created
-      } catch (err) {
-         error.value = extractApiError(err, 'Failed to create company')
+      } catch (requestError) {
+         error.value = extractApiError(requestError, 'Failed to create company')
          return null
       }
    }
@@ -61,8 +64,8 @@ export const useCompanyStore = defineStore('company', () => {
             company.id === companyId ? updated : company
          )
          return updated
-      } catch (err) {
-         error.value = extractApiError(err, 'Failed to update company')
+      } catch (requestError) {
+         error.value = extractApiError(requestError, 'Failed to update company')
          return null
       }
    }
@@ -75,15 +78,14 @@ export const useCompanyStore = defineStore('company', () => {
          companies.value = companies.value.filter((company) => company.id !== companyId)
          if (activeCompanyId.value === companyId) activeCompanyId.value = null
          return true
-      } catch (err) {
-         error.value = extractApiError(err, 'Failed to delete company')
+      } catch (requestError) {
+         error.value = extractApiError(requestError, 'Failed to delete company')
          return false
       }
    }
 
    return {
       companies,
-      activeCompanyId,
       activeCompany,
       loading,
       error,

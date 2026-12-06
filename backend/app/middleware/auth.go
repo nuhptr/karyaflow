@@ -4,61 +4,84 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/gin-gonic/gin"
+	"github.com/gofiber/fiber/v3"
+	"github.com/nuhptr/karyaflow/backend/app/models"
+	"github.com/nuhptr/karyaflow/backend/app/repositories"
+	"github.com/nuhptr/karyaflow/backend/app/responses"
 	"github.com/nuhptr/karyaflow/backend/app/services/security"
-	"github.com/nuhptr/karyaflow/backend/app/views"
 )
 
 const (
-	userIDKey = "auth_user_id"
-	tokenKey  = "auth_token"
+	userIDKey   = "auth_user_id"
+	userRoleKey = "auth_user_role"
+	tokenKey    = "auth_token"
 )
 
 /**
- * Auth verifies the Bearer JWT in the Authorization header and stores the
- * authenticated user ID and raw token in the Gin request context.
+ * Auth verifies the Bearer JWT in the Authorization header, resolves the
+ * user's role for PBAC, and stores identity locals in the Fiber context.
  */
-func Auth(tokens security.TokenService) gin.HandlerFunc {
-	return func(ginCtx *gin.Context) {
-		rawHeader := ginCtx.GetHeader("Authorization")
+func Auth(tokens security.TokenService, users repositories.UserRepository) fiber.Handler {
+	return func(fiberContext fiber.Ctx) error {
+		rawHeader := fiberContext.Get("Authorization")
 		if !strings.HasPrefix(rawHeader, "Bearer ") {
-			views.Error(ginCtx, http.StatusUnauthorized, "missing or invalid authorization header")
-			ginCtx.Abort()
-			return
+			return responses.Error(fiberContext, http.StatusUnauthorized, "missing or invalid authorization header")
 		}
+
 		token := strings.TrimSpace(strings.TrimPrefix(rawHeader, "Bearer "))
-		userID, err := tokens.Verify(token)
-		if err != nil {
-			views.Error(ginCtx, http.StatusUnauthorized, "invalid or expired token")
-			ginCtx.Abort()
-			return
+		userID, verifyError := tokens.Verify(token)
+		if verifyError != nil {
+			return responses.Error(fiberContext, http.StatusUnauthorized, "invalid or expired token")
 		}
-		ginCtx.Set(userIDKey, userID)
-		ginCtx.Set(tokenKey, token)
-		ginCtx.Next()
+
+		if users == nil {
+			return responses.Error(fiberContext, http.StatusUnauthorized, "user lookup unavailable")
+		}
+
+		user, findError := users.FindUserByID(userID)
+		if findError != nil {
+			return responses.Error(fiberContext, http.StatusUnauthorized, "user not found")
+		}
+
+		userRole := user.Role
+		if userRole == "" {
+			userRole = models.RoleAdmin
+		}
+
+		fiberContext.Locals(userIDKey, userID)
+		fiberContext.Locals(userRoleKey, userRole)
+		fiberContext.Locals(tokenKey, token)
+
+		return fiberContext.Next()
 	}
 }
 
 /**
  * UserIDFromContext retrieves the authenticated user ID injected by Auth middleware.
  */
-func UserIDFromContext(ginCtx *gin.Context) (int64, bool) {
-	value, exists := ginCtx.Get(userIDKey)
-	if !exists {
-		return 0, false
-	}
+func UserIDFromContext(fiberContext fiber.Ctx) (int64, bool) {
+	value := fiberContext.Locals(userIDKey)
 	userID, valid := value.(int64)
+
 	return userID, valid && userID > 0
+}
+
+/**
+ * UserRoleFromContext retrieves the authenticated user's PBAC role injected by Auth middleware.
+ */
+func UserRoleFromContext(fiberContext fiber.Ctx) (models.UserRole, bool) {
+	value := fiberContext.Locals(userRoleKey)
+	userRole, valid := value.(models.UserRole)
+
+	return userRole, valid && userRole != ""
 }
 
 /**
  * TokenFromContext retrieves the raw Bearer token injected by Auth middleware.
  */
-func TokenFromContext(ginCtx *gin.Context) string {
-	value, exists := ginCtx.Get(tokenKey)
-	if !exists {
-		return ""
-	}
+func TokenFromContext(fiberContext fiber.Ctx) string {
+	value := fiberContext.Locals(tokenKey)
 	token, _ := value.(string)
+
 	return token
 }

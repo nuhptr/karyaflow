@@ -1,109 +1,88 @@
 package hris
 
 import (
-	"errors"
-
 	"github.com/nuhptr/karyaflow/backend/app/models"
 	"github.com/nuhptr/karyaflow/backend/app/repositories"
 	"github.com/nuhptr/karyaflow/backend/app/services/shared"
 )
 
-/**
- * RoleService manages job role CRUD and hydrates role responsibilities.
- */
+/** RoleService manages job role CRUD and hydrates role responsibilities. */
 type RoleService struct {
-	roles     repositories.RoleRepository
-	resps     repositories.ResponsibilityRepository
-	companies *CompanyService
+	roles            repositories.RoleRepository
+	responsibilities repositories.ResponsibilityRepository
+	companies        *CompanyService
 }
 
-/**
- * NewRoleService constructs a RoleService with injected role and company dependencies.
- */
+/** NewRoleService constructs a RoleService with injected role and company dependencies. */
 func NewRoleService(
 	roles repositories.RoleRepository,
-	resps repositories.ResponsibilityRepository,
+	responsibilities repositories.ResponsibilityRepository,
 	companies *CompanyService,
 ) *RoleService {
-	return &RoleService{roles: roles, resps: resps, companies: companies}
+	return &RoleService{roles: roles, responsibilities: responsibilities, companies: companies}
 }
 
-/**
- * List returns all roles under companyID hydrated with their responsibilities.
- */
-func (svc *RoleService) List(ownerID, companyID int64) ([]models.Role, error) {
-	if err := shared.ValidatePositiveID(companyID, "company_id"); err != nil {
-		return nil, err
+/** List returns all roles under companyID hydrated with their responsibilities. */
+func (service *RoleService) List(ownerID, companyID int64) ([]models.Role, error) {
+	if ownershipError := service.companies.RequireOwned(ownerID, companyID); ownershipError != nil {
+		return nil, ownershipError
 	}
-	if err := svc.companies.VerifyOwnership(ownerID, companyID); err != nil {
-		return nil, err
-	}
-	roles := svc.roles.ListRolesByCompany(companyID)
+
+	roles := service.roles.ListRolesByCompany(companyID)
+
 	for index := range roles {
-		roles[index].Responsibilities = svc.resps.ListResponsibilitiesByRole(roles[index].ID)
+		roles[index].Responsibilities = service.responsibilities.ListResponsibilitiesByRole(roles[index].ID)
 	}
+
 	return roles, nil
 }
 
-/**
- * Create validates role input, verifies company ownership, and persists the role.
- */
-func (svc *RoleService) Create(ownerID int64, req models.RoleRequest) (models.Role, error) {
-	if err := shared.ValidatePositiveID(req.CompanyID, "company_id"); err != nil {
-		return models.Role{}, err
+/** Create validates role input, verifies company ownership, and persists the role. */
+func (service *RoleService) Create(ownerID int64, request models.RoleRequest) (models.Role, error) {
+	if ownershipError := service.companies.RequireOwned(ownerID, request.CompanyID); ownershipError != nil {
+		return models.Role{}, ownershipError
 	}
-	if err := svc.companies.VerifyOwnership(ownerID, req.CompanyID); err != nil {
-		return models.Role{}, err
+
+	name, nameError := shared.ValidateRequired(request.Name, "name", 100)
+	if nameError != nil {
+		return models.Role{}, nameError
 	}
-	name, err := shared.ValidateRequired(req.Name, "name", 100)
-	if err != nil {
-		return models.Role{}, err
-	}
-	return svc.roles.CreateRole(models.Role{
-		CompanyID: req.CompanyID, Name: name,
+
+	return service.roles.CreateRole(models.Role{
+		CompanyID: request.CompanyID, Name: name,
 	})
 }
 
-/**
- * Update verifies role ownership and renames the job role.
- */
-func (svc *RoleService) Update(ownerID, roleID int64, req models.RoleRequest) (models.Role, error) {
-	existing, err := svc.FindOwned(ownerID, roleID)
-	if err != nil {
-		return models.Role{}, err
+/** Update verifies role ownership and renames the job role. */
+func (service *RoleService) Update(ownerID, roleID int64, request models.RoleRequest) (models.Role, error) {
+	existing, lookupError := service.FindOwned(ownerID, roleID)
+	if lookupError != nil {
+		return models.Role{}, lookupError
 	}
-	name, err := shared.ValidateRequired(req.Name, "name", 100)
-	if err != nil {
-		return models.Role{}, err
+
+	name, nameError := shared.ValidateRequired(request.Name, "name", 100)
+	if nameError != nil {
+		return models.Role{}, nameError
 	}
-	return svc.roles.UpdateRole(models.Role{
+
+	return service.roles.UpdateRole(models.Role{
 		ID: existing.ID, CompanyID: existing.CompanyID, Name: name,
 	})
 }
 
-/**
- * Delete verifies role ownership and removes the role record.
- */
-func (svc *RoleService) Delete(ownerID, roleID int64) error {
-	if _, err := svc.FindOwned(ownerID, roleID); err != nil {
-		return err
+/** Delete verifies role ownership and removes the role record. */
+func (service *RoleService) Delete(ownerID, roleID int64) error {
+	if _, lookupError := service.FindOwned(ownerID, roleID); lookupError != nil {
+		return lookupError
 	}
-	return svc.roles.DeleteRole(roleID)
+
+	return service.roles.DeleteRole(roleID)
 }
 
-/**
- * FindOwned loads a role and verifies its parent company is owned by ownerID.
- */
-func (svc *RoleService) FindOwned(ownerID, roleID int64) (models.Role, error) {
-	role, err := svc.roles.FindRoleByID(roleID)
-	if err != nil {
-		if errors.Is(err, repositories.ErrNotFound) {
-			return models.Role{}, shared.ErrNotFound
-		}
-		return models.Role{}, err
-	}
-	if err := svc.companies.VerifyOwnership(ownerID, role.CompanyID); err != nil {
-		return models.Role{}, err
-	}
-	return role, nil
+/** FindOwned loads a role and verifies its parent company is owned by ownerID. */
+func (service *RoleService) FindOwned(ownerID, roleID int64) (models.Role, error) {
+	return findOwnedByCompany(
+		ownerID, roleID, service.roles.FindRoleByID,
+		func(role models.Role) int64 { return role.CompanyID }, service.companies,
+	)
 }

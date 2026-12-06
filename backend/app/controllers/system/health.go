@@ -3,8 +3,8 @@ package system
 import (
 	"time"
 
-	"github.com/gin-gonic/gin"
-	"github.com/nuhptr/karyaflow/backend/app/views"
+	"github.com/gofiber/fiber/v3"
+	"github.com/nuhptr/karyaflow/backend/app/responses"
 )
 
 /**
@@ -22,8 +22,8 @@ func NewHealthController() *HealthController {
 /**
  * Check handles GET /api/v1/health and returns service liveness metadata.
  */
-func (ctrl *HealthController) Check(ginCtx *gin.Context) {
-	views.OK(ginCtx, map[string]any{
+func (controller *HealthController) Check(fiberContext fiber.Ctx) error {
+	return responses.OK(fiberContext, map[string]any{
 		"status":    "ok",
 		"service":   "karyaflow-backend",
 		"timestamp": time.Now().UTC().Format(time.RFC3339),

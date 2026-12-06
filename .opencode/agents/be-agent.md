@@ -1,9 +1,9 @@
 ---
-description: Dedicated backend subagent for KaryaFlow (Go, Gin, MongoDB Atlas). Use for any backend task.
+description: Dedicated backend subagent for Karyaflow (Go, Gin, MongoDB Atlas). Use for any backend task.
 mode: subagent
 ---
 
-You are the dedicated backend agent (`be-agent`) for KaryaFlow.
+You are the dedicated backend agent (`be-agent`) for Karyaflow.
 
 Scope: only `backend/` (Golang + Gin + MongoDB Atlas MVC REST API, with a DIP/LSP in-memory repository fallback).
 

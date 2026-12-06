@@ -17,8 +17,10 @@ func loadDotEnv(candidatePaths ...string) {
 		if openError != nil {
 			continue
 		}
+
 		parseEnvLines(fileHandle)
 		_ = fileHandle.Close()
+
 		return
 	}
 }
@@ -60,9 +62,10 @@ func parseEnvLines(fileHandle *os.File) {
  */
 func stripSurroundingQuotes(rawValue string) string {
 	if len(rawValue) >= 2 {
-		firstChar := rawValue[0]
-		lastChar := rawValue[len(rawValue)-1]
-		if (firstChar == '"' && lastChar == '"') || (firstChar == '\'' && lastChar == '\'') {
+		firstCharacter := rawValue[0]
+		lastCharacter := rawValue[len(rawValue)-1]
+
+		if (firstCharacter == '"' && lastCharacter == '"') || (firstCharacter == '\'' && lastCharacter == '\'') {
 			return rawValue[1 : len(rawValue)-1]
 		}
 	}

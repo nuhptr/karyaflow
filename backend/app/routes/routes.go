@@ -1,11 +1,16 @@
 package routes
 
 import (
-	"github.com/gin-gonic/gin"
-	authctrl "github.com/nuhptr/karyaflow/backend/app/controllers/auth"
-	hrisctrl "github.com/nuhptr/karyaflow/backend/app/controllers/hris"
+	"time"
+
+	"github.com/gofiber/fiber/v3"
+	recoverer "github.com/gofiber/fiber/v3/middleware/recover"
+	authcontroller "github.com/nuhptr/karyaflow/backend/app/controllers/auth"
+	hriscontroller "github.com/nuhptr/karyaflow/backend/app/controllers/hris"
 	"github.com/nuhptr/karyaflow/backend/app/controllers/system"
 	"github.com/nuhptr/karyaflow/backend/app/middleware"
+	"github.com/nuhptr/karyaflow/backend/app/models"
+	"github.com/nuhptr/karyaflow/backend/app/repositories"
 	"github.com/nuhptr/karyaflow/backend/app/services/security"
 )
 
@@ -14,75 +19,80 @@ import (
  */
 type Handlers struct {
 	Health         *system.HealthController
-	Auth           *authctrl.Controller
-	Company        *hrisctrl.CompanyController
-	Team           *hrisctrl.TeamController
-	Role           *hrisctrl.RoleController
-	Responsibility *hrisctrl.ResponsibilityController
-	Employee       *hrisctrl.EmployeeController
+	Auth           *authcontroller.Controller
+	Company        *hriscontroller.CompanyController
+	Team           *hriscontroller.TeamController
+	Role           *hriscontroller.RoleController
+	Responsibility *hriscontroller.ResponsibilityController
+	Employee       *hriscontroller.EmployeeController
 }
 
 /**
- * Options configures global Gin middleware behavior for the router.
+ * Options configures global Fiber middleware and auth dependencies for the router.
  */
 type Options struct {
 	CORSOrigin string
 	RateLimit  *middleware.RateLimiter
 	Tokens     security.TokenService
+	Users      repositories.UserRepository
 }
 
 /**
- * NewRouter constructs a hardened Gin engine registering all /api/v1
- * public and JWT-protected HRIS endpoints.
+ * NewRouter constructs a hardened Fiber v3 application registering all /api/v1
+ * public, JWT-authenticated, and PBAC-guarded HRIS endpoints.
  */
-func NewRouter(handlers Handlers, opts Options) *gin.Engine {
-	engine := gin.New()
-	engine.Use(gin.Recovery())
-	engine.Use(middleware.RequestLogger())
-	engine.Use(middleware.SecurityHeaders())
-	engine.Use(middleware.CORS(opts.CORSOrigin))
+func NewRouter(handlers Handlers, options Options) *fiber.App {
+	application := fiber.New(fiber.Config{
+		BodyLimit:    1 << 20,
+		ReadTimeout:  10 * time.Second,
+		WriteTimeout: 15 * time.Second,
+		IdleTimeout:  60 * time.Second,
+	})
 
-	if opts.RateLimit != nil {
-		engine.Use(opts.RateLimit.Middleware())
+	application.Use(recoverer.New())
+	application.Use(middleware.RequestLogger())
+	application.Use(middleware.SecurityHeaders())
+	application.Use(middleware.CORS(options.CORSOrigin))
+
+	if options.RateLimit != nil {
+		application.Use(options.RateLimit.Middleware())
 	}
 
-	api := engine.Group("/api/v1")
+	apiGroup := application.Group("/api/v1")
 
-	api.GET("/health", handlers.Health.Check)
-	api.POST("/auth/register", handlers.Auth.Register)
-	api.POST("/auth/login", handlers.Auth.Login)
-	api.POST("/auth/refresh", handlers.Auth.Refresh)
+	apiGroup.Get("/health", handlers.Health.Check)
+	apiGroup.Post("/auth/register", handlers.Auth.Register)
+	apiGroup.Post("/auth/login", handlers.Auth.Login)
+	apiGroup.Post("/auth/refresh", handlers.Auth.Refresh)
 
-	protected := api.Group("")
-	protected.Use(middleware.Auth(opts.Tokens))
-	{
-		protected.POST("/auth/logout", handlers.Auth.Logout)
-		protected.GET("/auth/me", handlers.Auth.Me)
+	protected := apiGroup.Group("", middleware.Auth(options.Tokens, options.Users))
 
-		protected.GET("/companies", handlers.Company.List)
-		protected.POST("/companies", handlers.Company.Create)
-		protected.PUT("/companies/:id", handlers.Company.Update)
-		protected.DELETE("/companies/:id", handlers.Company.Delete)
+	protected.Post("/auth/logout", handlers.Auth.Logout)
+	protected.Get("/auth/me", handlers.Auth.Me)
 
-		protected.GET("/teams", handlers.Team.List)
-		protected.POST("/teams", handlers.Team.Create)
-		protected.PUT("/teams/:id", handlers.Team.Update)
-		protected.DELETE("/teams/:id", handlers.Team.Delete)
+	protected.Get("/companies", middleware.RequirePermission(models.PermissionCompanyRead), handlers.Company.List)
+	protected.Post("/companies", middleware.RequirePermission(models.PermissionCompanyCreate), handlers.Company.Create)
+	protected.Put("/companies/:id", middleware.RequirePermission(models.PermissionCompanyUpdate), handlers.Company.Update)
+	protected.Delete("/companies/:id", middleware.RequirePermission(models.PermissionCompanyDelete), handlers.Company.Delete)
 
-		protected.GET("/roles", handlers.Role.List)
-		protected.POST("/roles", handlers.Role.Create)
-		protected.PUT("/roles/:id", handlers.Role.Update)
-		protected.DELETE("/roles/:id", handlers.Role.Delete)
+	protected.Get("/teams", middleware.RequirePermission(models.PermissionTeamRead), handlers.Team.List)
+	protected.Post("/teams", middleware.RequirePermission(models.PermissionTeamCreate), handlers.Team.Create)
+	protected.Put("/teams/:id", middleware.RequirePermission(models.PermissionTeamUpdate), handlers.Team.Update)
+	protected.Delete("/teams/:id", middleware.RequirePermission(models.PermissionTeamDelete), handlers.Team.Delete)
 
-		protected.GET("/responsibilities", handlers.Responsibility.List)
-		protected.POST("/responsibilities", handlers.Responsibility.Create)
-		protected.DELETE("/responsibilities/:id", handlers.Responsibility.Delete)
+	protected.Get("/roles", middleware.RequirePermission(models.PermissionRoleRead), handlers.Role.List)
+	protected.Post("/roles", middleware.RequirePermission(models.PermissionRoleCreate), handlers.Role.Create)
+	protected.Put("/roles/:id", middleware.RequirePermission(models.PermissionRoleUpdate), handlers.Role.Update)
+	protected.Delete("/roles/:id", middleware.RequirePermission(models.PermissionRoleDelete), handlers.Role.Delete)
 
-		protected.GET("/employees", handlers.Employee.List)
-		protected.POST("/employees", handlers.Employee.Create)
-		protected.PUT("/employees/:id", handlers.Employee.Update)
-		protected.DELETE("/employees/:id", handlers.Employee.Delete)
-	}
+	protected.Get("/responsibilities", middleware.RequirePermission(models.PermissionResponsibilityRead), handlers.Responsibility.List)
+	protected.Post("/responsibilities", middleware.RequirePermission(models.PermissionResponsibilityCreate), handlers.Responsibility.Create)
+	protected.Delete("/responsibilities/:id", middleware.RequirePermission(models.PermissionResponsibilityDelete), handlers.Responsibility.Delete)
 
-	return engine
+	protected.Get("/employees", middleware.RequirePermission(models.PermissionEmployeeRead), handlers.Employee.List)
+	protected.Post("/employees", middleware.RequirePermission(models.PermissionEmployeeCreate), handlers.Employee.Create)
+	protected.Put("/employees/:id", middleware.RequirePermission(models.PermissionEmployeeUpdate), handlers.Employee.Update)
+	protected.Delete("/employees/:id", middleware.RequirePermission(models.PermissionEmployeeDelete), handlers.Employee.Delete)
+
+	return application
 }

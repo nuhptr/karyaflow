@@ -47,14 +47,18 @@ func (hasher *PBKDF2Hasher) Hash(password string) (string, error) {
 	if password == "" {
 		return "", errors.New("password cannot be empty")
 	}
+
 	salt := make([]byte, pbkdf2SaltBytes)
-	if _, err := rand.Read(salt); err != nil {
-		return "", err
+
+	if _, randomError := rand.Read(salt); randomError != nil {
+		return "", randomError
 	}
-	derivedKey, err := pbkdf2.Key(sha256.New, password, salt, hasher.iterations, pbkdf2KeyBytes)
-	if err != nil {
-		return "", err
+
+	derivedKey, deriveError := pbkdf2.Key(sha256.New, password, salt, hasher.iterations, pbkdf2KeyBytes)
+	if deriveError != nil {
+		return "", deriveError
 	}
+
 	return fmt.Sprintf(
 		"pbkdf2$%d$%s$%s",
 		hasher.iterations,
@@ -71,21 +75,26 @@ func (hasher *PBKDF2Hasher) Verify(password, encodedHash string) bool {
 	if len(parts) != 4 || parts[0] != "pbkdf2" {
 		return false
 	}
-	iterations, err := strconv.Atoi(parts[1])
-	if err != nil || iterations < 10000 {
+
+	iterations, parseError := strconv.Atoi(parts[1])
+	if parseError != nil || iterations < 10000 {
 		return false
 	}
-	salt, err := base64.RawStdEncoding.DecodeString(parts[2])
-	if err != nil || len(salt) < pbkdf2SaltBytes {
+
+	salt, saltError := base64.RawStdEncoding.DecodeString(parts[2])
+	if saltError != nil || len(salt) < pbkdf2SaltBytes {
 		return false
 	}
-	expected, err := base64.RawStdEncoding.DecodeString(parts[3])
-	if err != nil || len(expected) == 0 {
+
+	expected, expectedError := base64.RawStdEncoding.DecodeString(parts[3])
+	if expectedError != nil || len(expected) == 0 {
 		return false
 	}
-	derived, err := pbkdf2.Key(sha256.New, password, salt, iterations, len(expected))
-	if err != nil {
+
+	derived, deriveError := pbkdf2.Key(sha256.New, password, salt, iterations, len(expected))
+	if deriveError != nil {
 		return false
 	}
+
 	return subtle.ConstantTimeCompare(derived, expected) == 1
 }

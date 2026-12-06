@@ -31,10 +31,10 @@ type Store interface {
  * families so revocation and reuse detection work across processes (LSP).
  */
 type RefreshTokenRepository interface {
-	SaveRefreshToken(ctx context.Context, token models.RefreshToken) error
-	FindRefreshToken(ctx context.Context, hash string) (models.RefreshToken, error)
-	MarkRefreshTokenUsed(ctx context.Context, hash string) error
-	DeleteRefreshTokenFamily(ctx context.Context, familyID string) error
+	SaveRefreshToken(requestContext context.Context, token models.RefreshToken) error
+	FindRefreshToken(requestContext context.Context, hash string) (models.RefreshToken, error)
+	MarkRefreshTokenUsed(requestContext context.Context, hash string) error
+	DeleteRefreshTokenFamily(requestContext context.Context, familyID string) error
 }
 
 /**
@@ -84,9 +84,9 @@ type RoleRepository interface {
  */
 type ResponsibilityRepository interface {
 	ListResponsibilitiesByRole(roleID int64) []models.Responsibility
-	FindResponsibilityByID(respID int64) (models.Responsibility, error)
-	CreateResponsibility(resp models.Responsibility) (models.Responsibility, error)
-	DeleteResponsibility(respID int64) error
+	FindResponsibilityByID(responsibilityID int64) (models.Responsibility, error)
+	CreateResponsibility(responsibility models.Responsibility) (models.Responsibility, error)
+	DeleteResponsibility(responsibilityID int64) error
 }
 
 /**
@@ -94,8 +94,8 @@ type ResponsibilityRepository interface {
  */
 type EmployeeRepository interface {
 	ListEmployeesByCompany(companyID int64) []models.Employee
-	FindEmployeeByID(empID int64) (models.Employee, error)
+	FindEmployeeByID(employeeID int64) (models.Employee, error)
 	CreateEmployee(employee models.Employee) (models.Employee, error)
 	UpdateEmployee(employee models.Employee) (models.Employee, error)
-	DeleteEmployee(empID int64) error
+	DeleteEmployee(employeeID int64) error
 }
