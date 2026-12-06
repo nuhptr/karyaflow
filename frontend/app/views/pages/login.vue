@@ -58,6 +58,11 @@ async function handleSubmit(): Promise<void> {
             autocomplete="current-password"
             required
          />
+         <div class="auth-meta-row">
+            <NuxtLink to="/forgot-password" class="auth-link">
+               Forgot password?
+            </NuxtLink>
+         </div>
          <button
             type="submit"
             :disabled="authStore.loading"

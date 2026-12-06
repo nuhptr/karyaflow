@@ -11,6 +11,7 @@ const props = withDefaults(
        required?: boolean
        min?: number
        max?: number
+       minlength?: number | string
        autocomplete?: string
        error?: string
     }>(),
@@ -20,6 +21,7 @@ const props = withDefaults(
        required: false,
        min: undefined,
        max: undefined,
+       minlength: undefined,
        autocomplete: undefined,
        error: '',
     }
@@ -52,6 +54,7 @@ function onInput(event: Event): void {
           :required="props.required"
           :min="props.min"
           :max="props.max"
+          :minlength="props.minlength"
           :autocomplete="props.autocomplete"
           class="field-control"
           @input="onInput"

@@ -1,5 +1,5 @@
 /**
- * Styles for the authentication pages (pages/login.vue and pages/register.vue).
+ * Styles for the authentication pages (login, register, forgot-password, and reset-password).
  * Layout-level backdrop and panel live in layouts/auth.css.
  */
 
@@ -21,6 +21,24 @@
    /** Authentication form and footer note. */
    .auth-form {
       @apply mt-6 space-y-4;
+   }
+
+   /** Right-aligned secondary link row inside authentication forms. */
+   .auth-meta-row {
+      @apply flex justify-end text-sm;
+   }
+
+   /** Success confirmation banner displayed after password reset actions. */
+   .auth-success {
+      @apply mt-6 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-700;
+   }
+
+   .auth-success-title {
+      @apply font-semibold text-ink-900;
+   }
+
+   .auth-success-copy {
+      @apply mt-1 text-ink-600;
    }
 
    .auth-footer {

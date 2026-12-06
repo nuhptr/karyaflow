@@ -24,6 +24,17 @@ type Store interface {
 	ResponsibilityRepository
 	EmployeeRepository
 	RefreshTokenRepository
+	PasswordResetRepository
+}
+
+/**
+ * PasswordResetRepository persists hashed single-use password reset tokens
+ * so password recovery works consistently across store implementations (LSP).
+ */
+type PasswordResetRepository interface {
+	SavePasswordResetToken(requestContext context.Context, token models.PasswordResetToken) error
+	FindPasswordResetToken(requestContext context.Context, hash string) (models.PasswordResetToken, error)
+	ConsumePasswordResetToken(requestContext context.Context, hash string) error
 }
 
 /**
@@ -44,6 +55,7 @@ type UserRepository interface {
 	CreateUser(user models.User) (models.User, error)
 	FindUserByEmail(email string) (models.User, error)
 	FindUserByID(userID int64) (models.User, error)
+	UpdateUserPassword(userID int64, passwordHash string) error
 }
 
 /**

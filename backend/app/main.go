@@ -34,13 +34,14 @@ func main() {
 	hasher := security.NewPBKDF2Hasher()
 	tokens := security.NewJWTServiceWithDenylist(configuration.JWTSecret, 15*time.Minute, denylist)
 	refreshService := security.NewRefreshService(store, 7*24*time.Hour)
+	passwordResetService := security.NewPasswordResetService(store, 15*time.Minute)
 
 	companyService := hrisservice.NewCompanyService(store)
 	roleService := hrisservice.NewRoleService(store, store, companyService)
 
 	application := routes.NewRouter(routes.Handlers{
 		Health:         system.NewHealthController(),
-		Auth:           authcontroller.NewController(authservice.NewService(store, hasher, tokens, refreshService)),
+		Auth:           authcontroller.NewController(authservice.NewService(store, hasher, tokens, refreshService, passwordResetService)),
 		Company:        hriscontroller.NewCompanyController(companyService),
 		Team:           hriscontroller.NewTeamController(hrisservice.NewTeamService(store, companyService)),
 		Role:           hriscontroller.NewRoleController(roleService),

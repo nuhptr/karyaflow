@@ -1,8 +1,11 @@
 import type { ApiResponse } from '~/models/api.model'
 import type {
    AuthSession,
+   ForgotPasswordPayload,
+   ForgotPasswordResult,
    LoginPayload,
    RegisterPayload,
+   ResetPasswordPayload,
    User,
 } from '~/models/auth.model'
 import { createHttpClient, type IHttpClient } from '~/services/http.service'
@@ -19,6 +22,10 @@ export interface IAuthService {
    logout(refreshToken?: string): Promise<void>
    /** Fetches the profile of the currently authenticated user. */
    me(): Promise<User>
+   /** Requests a password reset token and delivery message for an account email. */
+   forgotPassword(payload: ForgotPasswordPayload): Promise<ForgotPasswordResult>
+   /** Resets a user's password using a valid one-time reset token. */
+   resetPassword(payload: ResetPasswordPayload): Promise<string>
 }
 
 /**
@@ -56,6 +63,25 @@ export class AuthService implements IAuthService {
       const response = await this.http.get<ApiResponse<User>>('/auth/me')
 
       return response.data
+   }
+
+   /** Submits a password reset request for the provided email address. */
+   async forgotPassword(payload: ForgotPasswordPayload): Promise<ForgotPasswordResult> {
+      const response = await this.http.post<ApiResponse<ForgotPasswordResult>>(
+         '/auth/forgot-password',
+         { ...payload }
+      )
+
+      return response.data
+   }
+
+   /** Submits a one-time reset token and new password to complete password recovery. */
+   async resetPassword(payload: ResetPasswordPayload): Promise<string> {
+      const response = await this.http.post<{ readonly message: string }>('/auth/reset-password', {
+         ...payload,
+      })
+
+      return response.message
    }
 }
 

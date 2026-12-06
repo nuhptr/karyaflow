@@ -1,4 +1,5 @@
 import type { CreateRolePayload, Role, UpdateRolePayload } from '~/models/role.model'
+import { useNotificationStore } from '~/viewmodels/notification.viewmodel'
 
 /** Minimal role store contract required to persist submissions from the role form. */
 export interface IRoleFormStore {
@@ -11,6 +12,7 @@ export interface IRoleFormStore {
  * Creates the modal form state and CRUD handlers used by the roles page.
  */
 export function createRoleFormState(store: IRoleFormStore, companyId: Ref<number>) {
+   const notificationStore = useNotificationStore()
    const modalOpen = ref(false)
    const editingRole = ref<Role | null>(null)
    const formName = ref('')
@@ -41,16 +43,23 @@ export function createRoleFormState(store: IRoleFormStore, companyId: Ref<number
          validationError.value = 'Role title is required.'
          return
       }
+      const isEditing = Boolean(editingRole.value)
       const result = editingRole.value
          ? await store.updateRole(editingRole.value.id, { name })
          : await store.createRole({ company_id: companyId.value, name })
-      if (result) modalOpen.value = false
+
+      if (result) {
+         modalOpen.value = false
+         notificationStore.notifySuccess(isEditing ? 'Role updated.' : 'Role created.')
+      }
    }
 
    /** Confirms deletion and removes the selected role from the company. */
    async function handleDelete(role: Role): Promise<void> {
       if (!confirm(`Delete role "${role.name}"?`)) return
-      await store.removeRole(role.id)
+
+      const removed = await store.removeRole(role.id)
+      if (removed) notificationStore.notifySuccess(`Role "${role.name}" deleted.`)
    }
 
    return {
