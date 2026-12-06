@@ -30,8 +30,8 @@ function handleAdd(): void {
 <template>
     <article class="card-surface card-role">
        <div class="card-header-row">
-          <div>
-             <h3 class="card-title">{{ role.name }}</h3>
+          <div class="min-w-0">
+             <h3 class="truncate card-title">{{ role.name }}</h3>
              <p class="mt-0.5 card-meta">
                 {{ responsibilities.length }} responsibilities
              </p>
@@ -70,7 +70,7 @@ function handleAdd(): void {
              </button>
           </li>
        </ul>
-       <p v-else class="mt-4 card-meta">No responsibilities assigned yet.</p>
+       <p v-else class="mt-4 flex-1 card-meta">No responsibilities assigned yet.</p>
 
        <form class="responsibility-form" @submit.prevent="handleAdd">
           <input

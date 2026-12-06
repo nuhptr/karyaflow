@@ -31,12 +31,12 @@
       @apply divide-y divide-surface-100;
    }
 
-   .table-row {
+   .data-table-row {
       @apply hover:bg-surface-50/70;
    }
 
    /** Body cell variants. */
-   .table-cell {
+   .data-table-cell {
       @apply px-5 py-4;
    }
 
@@ -49,7 +49,7 @@
    }
 
    .table-cell-right {
-      @apply px-5 py-4 text-right;
+      @apply whitespace-nowrap px-5 py-4 text-right;
    }
 
    .table-primary {

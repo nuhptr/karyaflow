@@ -10,7 +10,8 @@
 
    /** Poppered dropdown surface with bounded height. */
    .autocomplete-content {
-      @apply z-50 max-h-60 w-(--reka-combobox-trigger-width) overflow-hidden rounded-xl border border-surface-200 bg-white shadow-lg;
+      width: var(--reka-combobox-trigger-width);
+      @apply z-50 max-h-60 overflow-hidden rounded-xl border border-surface-200 bg-white shadow-lg;
    }
 
    /** Scrollable list area of the dropdown. */

@@ -20,6 +20,9 @@ const emit = defineEmits<{
     submit: []
 }>()
 
+const teamSelectId = useId()
+const roleSelectId = useId()
+
 /** Builds unique name and email suggestions from the currently available employees. */
 const employeeSuggestions = computed(() => {
     const suggestions = props.employees.flatMap((employee) => [employee.name, employee.email])
@@ -36,19 +39,19 @@ const employeeSuggestions = computed(() => {
           :suggestions="employeeSuggestions"
           class="filter-search"
        />
-       <select
-          v-model="selectedTeamId"
-          class="field-control"
-       >
-          <option :value="undefined">All teams</option>
-          <option v-for="team in teams" :key="team.id" :value="team.id">{{ team.name }}</option>
-       </select>
-       <select
-          v-model="selectedRoleId"
-          class="field-control"
-       >
-          <option :value="undefined">All roles</option>
-          <option v-for="role in roles" :key="role.id" :value="role.id">{{ role.name }}</option>
-       </select>
+       <div class="field-group">
+          <label :for="teamSelectId" class="field-label">Team</label>
+          <select :id="teamSelectId" v-model="selectedTeamId" class="field-control">
+             <option :value="undefined">All teams</option>
+             <option v-for="team in teams" :key="team.id" :value="team.id">{{ team.name }}</option>
+          </select>
+       </div>
+       <div class="field-group">
+          <label :for="roleSelectId" class="field-label">Role</label>
+          <select :id="roleSelectId" v-model="selectedRoleId" class="field-control">
+             <option :value="undefined">All roles</option>
+             <option v-for="role in roles" :key="role.id" :value="role.id">{{ role.name }}</option>
+          </select>
+       </div>
     </form>
 </template>

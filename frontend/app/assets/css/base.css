@@ -4,10 +4,18 @@
 @layer base {
    html,
    body {
-      @apply bg-surface-50 font-sans text-ink-900 antialiased;
+      @apply h-dvh overflow-hidden overscroll-none bg-surface-50 font-sans text-ink-900 antialiased;
+   }
+
+   button:not(:disabled) {
+      @apply cursor-pointer;
+   }
+
+   button:disabled {
+      @apply cursor-not-allowed;
    }
 
    dialog::backdrop {
-      @apply bg-ink-900/50 backdrop-blur-[2px];
+      @apply bg-ink-900/50 backdrop-blur-xs;
    }
 }

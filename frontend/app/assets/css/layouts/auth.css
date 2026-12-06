@@ -6,7 +6,7 @@
 @layer components {
    /** Centered gradient backdrop for sign-in and sign-up screens. */
    .auth-layout {
-      @apply flex min-h-screen items-center justify-center bg-linear-to-br from-brand-50 via-white to-surface-100 p-4;
+      @apply flex h-dvh items-center justify-center overflow-y-auto overscroll-contain bg-linear-to-br from-brand-50 via-white to-surface-100 p-4;
    }
 
    /** Width constraint for the authentication card. */
