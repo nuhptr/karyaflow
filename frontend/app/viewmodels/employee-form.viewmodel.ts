@@ -14,7 +14,7 @@ export function createEmployeeFormState() {
       age: 25,
       team_id: 0,
       role_id: 0,
-      is_verified: false,
+      verified: false,
    })
 
    /** Resets the form from the edited employee or from sensible creation defaults. */
@@ -26,7 +26,7 @@ export function createEmployeeFormState() {
       form.age = employee?.age ?? 25
       form.team_id = employee?.team_id ?? teams[0]?.id ?? 0
       form.role_id = employee?.role_id ?? roles[0]?.id ?? 0
-      form.is_verified = employee?.is_verified ?? false
+      form.verified = employee?.verified ?? false
    }
 
    /** Validates required fields and returns a normalized payload, or null when invalid. */
@@ -40,7 +40,7 @@ export function createEmployeeFormState() {
          gender: form.gender,
          age: Number(form.age),
          phone: form.phone.trim(),
-         is_verified: form.is_verified,
+         verified: form.verified,
       }
    }
 

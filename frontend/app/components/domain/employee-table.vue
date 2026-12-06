@@ -49,9 +49,9 @@ function roleLabel(employee: Employee): string {
              <tr
                 v-for="employee in employees"
                 :key="employee.id"
-                class="table-row"
+                class="data-table-row"
              >
-                <td class="table-cell">
+                <td class="data-table-cell">
                    <p class="table-primary">{{ employee.name }}</p>
                    <p class="card-meta">{{ employee.email }}</p>
                 </td>
@@ -61,29 +61,31 @@ function roleLabel(employee: Employee): string {
                    <p>{{ employee.phone }}</p>
                    <p class="capitalize">{{ employee.gender }}, {{ employee.age }} yrs</p>
                 </td>
-                <td class="table-cell">
+                <td class="data-table-cell">
                    <span
                       class="status-badge"
-                      :class="employee.is_verified ? 'status-verified' : 'status-pending'"
+                      :class="employee.verified ? 'status-verified' : 'status-pending'"
                    >
-                      {{ employee.is_verified ? 'Verified' : 'Pending' }}
+                      {{ employee.verified ? 'Verified' : 'Pending' }}
                    </span>
                 </td>
                 <td class="table-cell-right">
-                   <button
-                      type="button"
-                      class="btn-quiet"
-                      @click="emit('edit', employee)"
-                   >
-                      Edit
-                   </button>
-                   <button
-                      type="button"
-                      class="ml-1 btn-danger"
-                      @click="emit('delete', employee)"
-                   >
-                      Delete
-                   </button>
+                   <div class="inline-flex items-center justify-end gap-1">
+                      <button
+                         type="button"
+                         class="btn-quiet"
+                         @click="emit('edit', employee)"
+                      >
+                         Edit
+                      </button>
+                      <button
+                         type="button"
+                         class="btn-danger"
+                         @click="emit('delete', employee)"
+                      >
+                         Delete
+                      </button>
+                   </div>
                 </td>
              </tr>
              <tr v-if="!employees.length">
