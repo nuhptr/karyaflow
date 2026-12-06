@@ -1,13 +1,13 @@
-# KaryaFlow
+# Karyaflow
 
-KaryaFlow is an HRIS platform for organizing company, employee, team, and role data. The application combines a Nuxt frontend with a Go API and supports MongoDB Atlas as well as an in-memory development store.
+Karyaflow is an HRIS platform for organizing company, employee, team, and role data. The application combines a Nuxt frontend with a Go API and supports MongoDB Atlas as well as an in-memory development store.
 
 ## Overview
 
 | Area | Technology | Architecture |
 | --- | --- | --- |
 | Frontend | Nuxt 4, TypeScript, Tailwind CSS v4, Reka UI, Pinia | MVVM |
-| Backend | Go, Gin, MongoDB Go Driver v2 | MVC |
+| Backend | Go, Fiber v3, MongoDB Go Driver v2 | MVC |
 | Workspace | Bun workspaces, Turborepo | Monorepo |
 
 The backend uses layered repositories and falls back to in-memory storage when `MONGODB_URI` is not configured. In-memory data is temporary and is lost when the server restarts.
@@ -17,6 +17,7 @@ The backend uses layered repositories and falls back to in-memory storage when `
 - Passwords are hashed with PBKDF2-SHA256.
 - Access tokens are HS256 JWTs with a 15-minute lifetime and revocation support.
 - Seven-day refresh tokens rotate when used; token hashes are persisted, and detected reuse revokes the token family.
+- Authorization enforces granular Permission-Based Access Control (PBAC) mapped by role across protected API routes.
 - API protections include strict CORS, rate limiting, a 1 MB request body limit, security headers, ownership checks, and parameterized BSON queries.
 
 ## Requirements
@@ -109,4 +110,4 @@ go build ./...
 
 ## License
 
-KaryaFlow is distributed under the MIT License. See [LICENSE](./LICENSE) for details.
+Karyaflow is distributed under the MIT License. See [LICENSE](./LICENSE) for details.
