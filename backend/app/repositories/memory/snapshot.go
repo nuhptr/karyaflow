@@ -2,6 +2,7 @@ package memory
 
 import (
 	"encoding/json"
+	"maps"
 	"os"
 	"path/filepath"
 
@@ -49,11 +50,9 @@ func (store *Store) load() error {
 	return nil
 }
 
-/** copyMap duplicates entries from src into dst during snapshot hydration. */
-func copyMap[Key comparable, Value any](src, dst map[Key]Value) {
-	for key, val := range src {
-		dst[key] = val
-	}
+/** copyMap duplicates entries from source into destination during snapshot hydration. */
+func copyMap[Key comparable, Value any](source, destination map[Key]Value) {
+	maps.Copy(destination, source)
 }
 
 /** persistLocked writes the store state atomically to disk; caller holds mu. */

@@ -38,6 +38,7 @@ type Options struct {
 func NewRouter(handlers Handlers, opts Options) *gin.Engine {
 	engine := gin.New()
 	engine.Use(gin.Recovery())
+	engine.Use(middleware.RequestLogger())
 	engine.Use(middleware.SecurityHeaders())
 	engine.Use(middleware.CORS(opts.CORSOrigin))
 

@@ -12,9 +12,9 @@ var _ repositories.Store = (*Store)(nil)
  * TestStoreSatisfiesContract verifies at compile time and runtime that the
  * MongoDB Store satisfies the repositories.Store aggregate contract (LSP).
  */
-func TestStoreSatisfiesContract(testCtx *testing.T) {
-	var contract repositories.Store = (*Store)(nil)
-	if contract == nil {
-		testCtx.Log("verified mongodb.Store satisfies repositories.Store")
+func TestStoreSatisfiesContract(testContext *testing.T) {
+	var instance any = (*Store)(nil)
+	if _, satisfies := instance.(repositories.Store); !satisfies {
+		testContext.Fatal("expected mongodb.Store to satisfy repositories.Store")
 	}
 }
