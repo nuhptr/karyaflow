@@ -20,6 +20,9 @@ const emit = defineEmits<{
 }>()
 
 const { form, reset, buildPayload } = createEmployeeFormState()
+const genderSelectId = useId()
+const teamSelectId = useId()
+const roleSelectId = useId()
 
 watch(
    () => [props.open, props.employee] as const,
@@ -58,8 +61,8 @@ function handleSubmit(): void {
             <FormInput v-model="form.phone" label="Phone" required placeholder="+62812..." />
             <FormInput v-model="form.age" label="Age" type="number" :min="16" :max="100" required />
             <div class="field-group">
-               <label class="field-label">Gender</label>
-               <select v-model="form.gender" class="field-control">
+               <label :for="genderSelectId" class="field-label">Gender</label>
+               <select :id="genderSelectId" v-model="form.gender" class="field-control">
                   <option value="male">Male</option>
                   <option value="female">Female</option>
                   <option value="other">Other</option>
@@ -68,16 +71,20 @@ function handleSubmit(): void {
          </div>
          <div class="form-grid-2">
             <div class="field-group">
-               <label class="field-label">Team</label>
-               <select v-model.number="form.team_id" required class="field-control">
+               <label :for="teamSelectId" class="field-label">
+                  Team <span class="field-required">*</span>
+               </label>
+               <select :id="teamSelectId" v-model.number="form.team_id" required class="field-control">
                   <option v-for="team in teams" :key="team.id" :value="team.id">
                      {{ team.name }}
                   </option>
                </select>
             </div>
             <div class="field-group">
-               <label class="field-label">Role</label>
-               <select v-model.number="form.role_id" required class="field-control">
+               <label :for="roleSelectId" class="field-label">
+                  Role <span class="field-required">*</span>
+               </label>
+               <select :id="roleSelectId" v-model.number="form.role_id" required class="field-control">
                   <option v-for="role in roles" :key="role.id" :value="role.id">
                      {{ role.name }}
                   </option>
@@ -85,7 +92,7 @@ function handleSubmit(): void {
             </div>
          </div>
          <label class="form-check">
-            <input v-model="form.is_verified" type="checkbox" class="form-checkbox" />
+            <input v-model="form.verified" type="checkbox" class="form-checkbox" />
             Mark employee as verified
          </label>
          <div class="form-actions">

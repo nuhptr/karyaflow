@@ -8,7 +8,9 @@ const sidebarOpen = ref(false)
        <div class="app-body">
           <AppTopbar @toggle-sidebar="sidebarOpen = !sidebarOpen" />
           <main class="app-main">
-             <slot />
+             <div class="app-content">
+                <slot />
+             </div>
           </main>
        </div>
     </div>

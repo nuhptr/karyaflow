@@ -15,7 +15,7 @@
 
    /** Shortcut card linking to a management view. */
    .shortcut-card {
-      @apply rounded-2xl border border-surface-200 bg-white p-6 shadow-xs transition hover:border-brand-500/50;
+      @apply flex flex-col rounded-2xl border border-surface-200 bg-white p-6 shadow-xs transition hover:border-brand-500/50;
    }
 
    /** Supporting copy inside a shortcut card. */
@@ -25,6 +25,6 @@
 
    /** Call-to-action label inside a shortcut card. */
    .shortcut-action {
-      @apply mt-4 inline-block text-xs font-semibold text-brand-600;
+      @apply mt-auto inline-block pt-4 text-xs font-semibold text-brand-600;
    }
 }

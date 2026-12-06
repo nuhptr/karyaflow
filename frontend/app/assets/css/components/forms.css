@@ -52,7 +52,7 @@
    }
 
    .form-checkbox {
-      @apply size-4 rounded border-surface-200;
+      @apply size-4 rounded border-surface-200 accent-brand-600;
    }
 
    /** Right-aligned action row at the end of a form. */

@@ -17,7 +17,7 @@ export interface Employee {
    readonly age: number
    readonly phone: string
    readonly photo?: string
-   readonly is_verified: boolean
+   readonly verified: boolean
    readonly team_name?: string
    readonly role_name?: string
    readonly created_at?: string
@@ -46,7 +46,7 @@ export interface CreateEmployeePayload {
    readonly age: number
    readonly phone: string
    readonly photo?: string
-   readonly is_verified?: boolean
+   readonly verified?: boolean
 }
 
 /**
@@ -61,5 +61,5 @@ export interface UpdateEmployeePayload {
    readonly age: number
    readonly phone: string
    readonly photo?: string
-   readonly is_verified?: boolean
+   readonly verified?: boolean
 }

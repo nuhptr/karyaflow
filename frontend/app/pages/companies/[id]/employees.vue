@@ -91,15 +91,14 @@ async function handleDelete(employee: Employee): Promise<void> {
          @submit="loadEmployees"
       />
 
-      <div
-         v-if="employeeStore.error"
-         role="alert"
-         class="alert-error"
-      >
+      <div v-if="employeeStore.error" role="alert" class="alert-error">
          {{ employeeStore.error }}
       </div>
 
+      <div v-if="employeeStore.loading" class="state-loading">Loading employees...</div>
+
       <EmployeeTable
+         v-else
          :employees="employeeStore.employees"
          :teams="teamStore.teams"
          :roles="roleStore.roles"

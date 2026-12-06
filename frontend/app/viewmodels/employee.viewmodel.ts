@@ -19,7 +19,7 @@ export const useEmployeeStore = defineStore('employee', () => {
 
    /** Counts verified staff members for company dashboard summary metrics. */
    const verifiedCount = computed(
-      () => employees.value.filter((employee) => employee.is_verified).length
+      () => employees.value.filter((employee) => employee.verified).length
    )
 
    /** Loads employees matching the active company, team, role, and search filters. */

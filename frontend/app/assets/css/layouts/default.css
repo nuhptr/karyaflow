@@ -4,29 +4,34 @@
  */
 
 @layer components {
-   /** Root frame filling the viewport. */
+   /** Root frame locked to the viewport so only the main region scrolls when needed. */
    .app-shell {
-      @apply flex min-h-screen bg-surface-50 text-ink-900;
+      @apply flex h-dvh overflow-hidden bg-surface-50 text-ink-900;
    }
 
-   /** Column holding the top bar and main content. */
+   /** Column holding the fixed top bar and scrollable main content. */
    .app-body {
-      @apply flex min-w-0 flex-1 flex-col;
+      @apply flex min-h-0 min-w-0 flex-1 flex-col lg:pl-64;
    }
 
-   /** Centered content region with responsive gutters. */
+   /** Scrollable viewport below the top bar; scrolls only when content overflows. */
    .app-main {
-      @apply mx-auto w-full max-w-7xl flex-1 p-4 sm:p-6 lg:p-8;
+      @apply min-h-0 flex-1 overflow-y-auto overscroll-contain;
+   }
+
+   /** Centered content container with responsive gutters. */
+   .app-content {
+      @apply mx-auto w-full max-w-7xl p-4 sm:p-6 lg:p-8;
    }
 
    /** Mobile scrim behind the open sidebar. */
    .sidebar-scrim {
-      @apply fixed inset-0 z-30 bg-slate-900/40 lg:hidden;
+      @apply fixed inset-0 z-30 bg-ink-900/40 lg:hidden;
    }
 
    /** Sidebar panel with mobile slide transition. */
    .sidebar-panel {
-      @apply fixed inset-y-0 left-0 z-40 flex w-64 shrink-0 flex-col border-r border-surface-200 bg-white transition-transform lg:static lg:translate-x-0;
+      @apply fixed inset-y-0 left-0 z-40 flex h-dvh w-64 shrink-0 flex-col border-r border-surface-200 bg-white transition-transform lg:translate-x-0;
    }
 
    /** Visible and hidden sidebar states on small screens. */
@@ -35,7 +40,7 @@
    }
 
    .sidebar-closed {
-      @apply -translate-x-full;
+      @apply -translate-x-full lg:translate-x-0;
    }
 
    /** Sidebar brand row, logo tile, and wordmark. */
@@ -73,21 +78,21 @@
       @apply border-t border-surface-200 p-4 text-xs text-ink-600;
    }
 
-   /** Sticky top bar and its control groups. */
+   /** Fixed top bar pinned above the scrollable content viewport. */
    .topbar {
-      @apply sticky top-0 z-20 flex h-16 items-center justify-between border-b border-surface-200 bg-white/90 px-4 backdrop-blur-xs sm:px-6;
+      @apply z-20 flex h-16 shrink-0 items-center justify-between border-b border-surface-200 bg-white/90 px-4 backdrop-blur-xs sm:px-6;
    }
 
    .topbar-group {
-      @apply flex items-center gap-3;
+      @apply flex min-w-0 items-center gap-3;
    }
 
    .topbar-menu {
-      @apply inline-flex size-9 items-center justify-center rounded-lg border border-surface-200 text-ink-700 transition hover:bg-surface-100 lg:hidden;
+      @apply inline-flex size-9 shrink-0 items-center justify-center rounded-lg border border-surface-200 text-ink-700 transition hover:bg-surface-100 lg:hidden;
    }
 
    .topbar-label {
-      @apply text-sm font-medium text-ink-600;
+      @apply truncate text-sm font-medium text-ink-600;
    }
 
    /** Signed-in identity block and its text roles. */
@@ -105,6 +110,6 @@
 
    /** Compact sign-out action in the top bar. */
    .topbar-action {
-      @apply rounded-xl border border-surface-200 px-3.5 py-2 text-xs font-semibold text-ink-700 transition hover:bg-surface-100;
+      @apply shrink-0 rounded-xl border border-surface-200 px-3.5 py-2 text-xs font-semibold text-ink-700 transition hover:bg-surface-100;
    }
 }
