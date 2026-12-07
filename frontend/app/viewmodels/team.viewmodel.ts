@@ -8,20 +8,23 @@ import { createTeamService, type ITeamService } from '~/services/team.service'
  */
 export const useTeamStore = defineStore('team', () => {
    const teams = ref<Team[]>([])
-   const loading = ref(false)
+   const isFetching = ref(false)
+   const initialized = ref(false)
+   const loading = computed(() => isFetching.value || !initialized.value)
    const error = ref<string | null>(null)
    const service: ITeamService = createTeamService()
 
    /** Loads all teams belonging to the specified company workspace. */
    async function fetchTeams(companyId: number): Promise<void> {
-      loading.value = true
+      isFetching.value = true
       error.value = null
       try {
          teams.value = await service.listByCompany(companyId)
       } catch (requestError) {
          error.value = extractApiError(requestError, 'Failed to load teams')
       } finally {
-         loading.value = false
+         isFetching.value = false
+         initialized.value = true
       }
    }
 

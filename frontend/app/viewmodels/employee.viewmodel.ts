@@ -13,7 +13,9 @@ import { createEmployeeService, type IEmployeeService } from '~/services/employe
  */
 export const useEmployeeStore = defineStore('employee', () => {
    const employees = ref<Employee[]>([])
-   const loading = ref(false)
+   const isFetching = ref(false)
+   const initialized = ref(false)
+   const loading = computed(() => isFetching.value || !initialized.value)
    const error = ref<string | null>(null)
    const service: IEmployeeService = createEmployeeService()
 
@@ -24,14 +26,15 @@ export const useEmployeeStore = defineStore('employee', () => {
 
    /** Loads employees matching the active company, team, role, and search filters. */
    async function fetchEmployees(filter: EmployeeFilter): Promise<void> {
-      loading.value = true
+      isFetching.value = true
       error.value = null
       try {
          employees.value = await service.list(filter)
       } catch (requestError) {
          error.value = extractApiError(requestError, 'Failed to load employees')
       } finally {
-         loading.value = false
+         isFetching.value = false
+         initialized.value = true
       }
    }
 

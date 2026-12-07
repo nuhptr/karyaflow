@@ -9,7 +9,9 @@ import { createCompanyService, type ICompanyService } from '~/services/company.s
 export const useCompanyStore = defineStore('company', () => {
    const companies = ref<Company[]>([])
    const activeCompanyId = ref<number | null>(null)
-   const loading = ref(false)
+   const isFetching = ref(false)
+   const initialized = ref(false)
+   const loading = computed(() => isFetching.value || !initialized.value)
    const error = ref<string | null>(null)
    const service: ICompanyService = createCompanyService()
 
@@ -25,9 +27,9 @@ export const useCompanyStore = defineStore('company', () => {
 
    /** Loads all companies accessible to the authenticated user. */
    async function fetchCompanies(): Promise<void> {
-      if (loading.value) return
+      if (isFetching.value) return
 
-      loading.value = true
+      isFetching.value = true
       error.value = null
 
       try {
@@ -35,7 +37,8 @@ export const useCompanyStore = defineStore('company', () => {
       } catch (requestError) {
          error.value = extractApiError(requestError, 'Failed to load companies')
       } finally {
-         loading.value = false
+         isFetching.value = false
+         initialized.value = true
       }
    }
 
