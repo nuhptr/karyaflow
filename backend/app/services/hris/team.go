@@ -9,21 +9,37 @@ import (
 /** TeamService handles team CRUD operations while enforcing company ownership. */
 type TeamService struct {
 	teams     repositories.TeamRepository
+	employees repositories.EmployeeRepository
 	companies *CompanyService
 }
 
-/** NewTeamService constructs a TeamService with injected team and company dependencies. */
-func NewTeamService(teams repositories.TeamRepository, companies *CompanyService) *TeamService {
-	return &TeamService{teams: teams, companies: companies}
+/** NewTeamService constructs a TeamService with injected team, employee, and company dependencies. */
+func NewTeamService(
+	teams repositories.TeamRepository,
+	employees repositories.EmployeeRepository,
+	companies *CompanyService,
+) *TeamService {
+	return &TeamService{teams: teams, employees: employees, companies: companies}
 }
 
-/** List returns all teams under companyID after verifying caller ownership. */
+/** List returns all teams under companyID hydrated with assigned employee counts. */
 func (service *TeamService) List(ownerID, companyID int64) ([]models.Team, error) {
 	if ownershipError := service.companies.RequireOwned(ownerID, companyID); ownershipError != nil {
 		return nil, ownershipError
 	}
 
-	return service.teams.ListTeamsByCompany(companyID), nil
+	teams := service.teams.ListTeamsByCompany(companyID)
+	countsByTeam := make(map[int64]int)
+
+	for _, employee := range service.employees.ListEmployeesByCompany(companyID) {
+		countsByTeam[employee.TeamID]++
+	}
+
+	for index := range teams {
+		teams[index].EmployeesCount = countsByTeam[teams[index].ID]
+	}
+
+	return teams, nil
 }
 
 /** Create validates team fields, checks company ownership, and creates a team. */

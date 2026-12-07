@@ -9,16 +9,26 @@ import (
 /** CompanyService handles company CRUD business rules and tenant ownership checks. */
 type CompanyService struct {
 	companies repositories.CompanyRepository
+	employees repositories.EmployeeRepository
 }
 
-/** NewCompanyService constructs a CompanyService backed by CompanyRepository. */
-func NewCompanyService(companies repositories.CompanyRepository) *CompanyService {
-	return &CompanyService{companies: companies}
+/** NewCompanyService constructs a CompanyService backed by company and employee repositories. */
+func NewCompanyService(
+	companies repositories.CompanyRepository,
+	employees repositories.EmployeeRepository,
+) *CompanyService {
+	return &CompanyService{companies: companies, employees: employees}
 }
 
-/** List returns all companies belonging to ownerID. */
+/** List returns all companies belonging to ownerID hydrated with employee counts. */
 func (service *CompanyService) List(ownerID int64) []models.Company {
-	return service.companies.ListCompaniesByOwner(ownerID)
+	companies := service.companies.ListCompaniesByOwner(ownerID)
+
+	for index := range companies {
+		companies[index].EmployeesCount = len(service.employees.ListEmployeesByCompany(companies[index].ID))
+	}
+
+	return companies
 }
 
 /** Create validates company fields and persists a new company for ownerID. */

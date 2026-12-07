@@ -6,31 +6,44 @@ import (
 	"github.com/nuhptr/karyaflow/backend/app/services/shared"
 )
 
-/** RoleService manages job role CRUD and hydrates role responsibilities. */
+/** RoleService manages job role CRUD and hydrates role responsibilities and member counts. */
 type RoleService struct {
 	roles            repositories.RoleRepository
 	responsibilities repositories.ResponsibilityRepository
+	employees        repositories.EmployeeRepository
 	companies        *CompanyService
 }
 
-/** NewRoleService constructs a RoleService with injected role and company dependencies. */
+/** NewRoleService constructs a RoleService with injected role, employee, and company dependencies. */
 func NewRoleService(
 	roles repositories.RoleRepository,
 	responsibilities repositories.ResponsibilityRepository,
+	employees repositories.EmployeeRepository,
 	companies *CompanyService,
 ) *RoleService {
-	return &RoleService{roles: roles, responsibilities: responsibilities, companies: companies}
+	return &RoleService{
+		roles:            roles,
+		responsibilities: responsibilities,
+		employees:        employees,
+		companies:        companies,
+	}
 }
 
-/** List returns all roles under companyID hydrated with their responsibilities. */
+/** List returns all roles under companyID hydrated with responsibilities and member counts. */
 func (service *RoleService) List(ownerID, companyID int64) ([]models.Role, error) {
 	if ownershipError := service.companies.RequireOwned(ownerID, companyID); ownershipError != nil {
 		return nil, ownershipError
 	}
 
 	roles := service.roles.ListRolesByCompany(companyID)
+	countsByRole := make(map[int64]int)
+
+	for _, employee := range service.employees.ListEmployeesByCompany(companyID) {
+		countsByRole[employee.RoleID]++
+	}
 
 	for index := range roles {
+		roles[index].EmployeesCount = countsByRole[roles[index].ID]
 		roles[index].Responsibilities = service.responsibilities.ListResponsibilitiesByRole(roles[index].ID)
 	}
 

@@ -36,14 +36,14 @@ func main() {
 	refreshService := security.NewRefreshService(store, 7*24*time.Hour)
 	passwordResetService := security.NewPasswordResetService(store, 15*time.Minute)
 
-	companyService := hrisservice.NewCompanyService(store)
-	roleService := hrisservice.NewRoleService(store, store, companyService)
+	companyService := hrisservice.NewCompanyService(store, store)
+	roleService := hrisservice.NewRoleService(store, store, store, companyService)
 
 	application := routes.NewRouter(routes.Handlers{
 		Health:         system.NewHealthController(),
 		Auth:           authcontroller.NewController(authservice.NewService(store, hasher, tokens, refreshService, passwordResetService)),
 		Company:        hriscontroller.NewCompanyController(companyService),
-		Team:           hriscontroller.NewTeamController(hrisservice.NewTeamService(store, companyService)),
+		Team:           hriscontroller.NewTeamController(hrisservice.NewTeamService(store, store, companyService)),
 		Role:           hriscontroller.NewRoleController(roleService),
 		Responsibility: hriscontroller.NewResponsibilityController(hrisservice.NewResponsibilityService(store, roleService)),
 		Employee:       hriscontroller.NewEmployeeController(hrisservice.NewEmployeeService(store, store, store, companyService)),
