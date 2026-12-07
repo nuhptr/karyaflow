@@ -9,7 +9,9 @@ import { createResponsibilityActions } from '~/viewmodels/responsibility.viewmod
  */
 export const useRoleStore = defineStore('role', () => {
    const roles = ref<Role[]>([])
-   const loading = ref(false)
+   const isFetching = ref(false)
+   const initialized = ref(false)
+   const loading = computed(() => isFetching.value || !initialized.value)
    const error = ref<string | null>(null)
    const service: IRoleService = createRoleService()
 
@@ -24,7 +26,7 @@ export const useRoleStore = defineStore('role', () => {
 
    /** Loads all roles for a company along with each role's responsibilities. */
    async function fetchRoles(companyId: number): Promise<void> {
-      loading.value = true
+      isFetching.value = true
       error.value = null
       try {
          roles.value = await service.listByCompany(companyId)
@@ -32,7 +34,8 @@ export const useRoleStore = defineStore('role', () => {
       } catch (requestError) {
          error.value = extractApiError(requestError, 'Failed to load roles')
       } finally {
-         loading.value = false
+         isFetching.value = false
+         initialized.value = true
       }
    }
 
