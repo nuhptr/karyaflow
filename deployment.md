@@ -5,7 +5,7 @@ Karyaflow dideploy sebagai **satu project Vercel** langsung dari root repo, mema
 | Service    | Root Directory | Framework | Catatan                         |
 | ---------- | -------------- | --------- | ------------------------------- |
 | `frontend` | `frontend/`    | `nuxtjs`  | Nuxt 4 SSR                      |
-| `backend`  | `backend/`     | `go`      | Fiber, build `./app`            |
+| `backend`  | `backend/`     | `go`      | Fiber, build `./cmd/api`        |
 
 Routing publik diatur top-level `rewrites`:
 
@@ -58,6 +58,7 @@ Karena frontend dan backend berada di **domain yang sama**, frontend cukup meman
 ## Troubleshooting
 
 - **Build Go: `go.mod requires go 1.26`** — pastikan versi di `backend/go.mod` didukung runtime Vercel; turunkan bila perlu.
+- **`No Go entrypoint found`** — preset Go Vercel hanya mengenali `main.go`, `cmd/api/main.go`, atau `cmd/server/main.go`. Entrypoint resmi ada di `backend/cmd/api/main.go` (memanggil `app/bootstrap`), jangan dihapus/dipindah.
 - **Service tidak bisa diakses publik** — pastikan `rewrites` top-level ada dan `destination` memakai `{ "service": "..." }`.
 - **API 404** — cek `NUXT_PUBLIC_API_BASE=/api/v1` dan akses `https://<domain>/api/v1/health`.
 - **Frontend install gagal** — biarkan Install Command default; Vercel memakai `bun.lock` di root workspace.
