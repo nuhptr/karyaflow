@@ -25,6 +25,7 @@
       "vue-router": "^5.6.1"
    },
    "devDependencies": {
+      "@types/node": "^26.6.11",
       "typescript": "^5.8.0",
       "vue-tsc": "^3.0.0"
    }
