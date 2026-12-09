@@ -52,7 +52,7 @@ Karena frontend dan backend berada di **domain yang sama**, frontend cukup meman
 
 - `MONGODB_URI` wajib di-set. Tanpa itu backend memakai in-memory store yang hilang setiap instance baru/cold start.
 - `JWT_SECRET` harus persisten, jika tidak semua token jadi invalid setelah restart.
-- `NUXT_PUBLIC_API_BASE` **jangan** diakhiri `/`; cukup `/api/v1`.
+- `NUXT_PUBLIC_API_BASE` bersifat opsional: build production otomatis memakai `/api/v1`. Jika diisi, **jangan** diakhiri `/`; cukup `/api/v1`.
 - Services masih **Beta**. Bila ada kendala, alternatifnya memecah jadi dua project Vercel (Root Directory `frontend` dan `backend`) — lihat riwayat perubahan.
 
 ## Troubleshooting

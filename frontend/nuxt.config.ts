@@ -1,5 +1,18 @@
 import tailwindcss from '@tailwindcss/vite'
 
+const developmentApiBase = 'http://localhost:8080/api/v1'
+const productionApiBase = '/api/v1'
+
+/**
+ * Resolves the frontend API base URL. An explicit NUXT_PUBLIC_API_BASE wins;
+ * otherwise production builds stay same-origin behind the Vercel Services
+ * rewrite (/api/* -> backend) while development hits the Go API directly.
+ */
+function resolveApiBase(): string {
+   if (process.env.NUXT_PUBLIC_API_BASE) return process.env.NUXT_PUBLIC_API_BASE
+   return process.env.NODE_ENV === 'production' ? productionApiBase : developmentApiBase
+}
+
 /**
  * Nuxt 4 configuration for the Karyaflow HRIS frontend.
  */
@@ -18,9 +31,7 @@ export default defineNuxtConfig({
    },
    runtimeConfig: {
       public: {
-         // Local dev hits the Go API directly; on the single-domain Vercel
-         // Services deployment set NUXT_PUBLIC_API_BASE to "/api/v1" (same origin).
-         apiBase: process.env.NUXT_PUBLIC_API_BASE || 'http://localhost:8080/api/v1',
+         apiBase: resolveApiBase(),
       },
    },
    typescript: {
