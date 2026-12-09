@@ -8,7 +8,7 @@
       "backend": {
          "root": "backend/",
          "framework": "go",
-         "buildCommand": "go build -o server ./app"
+         "buildCommand": "go build -o server ./cmd/api"
       }
    },
    "rewrites": [
