@@ -108,6 +108,12 @@ go vet ./...
 go build ./...
 ```
 
+## Deployment (Vercel)
+
+Karyaflow is deployed as a **single Vercel project** from the repository root using [Vercel Services](https://vercel.com/docs/services). The root `vercel.json` defines two services — `frontend/` (Nuxt) and `backend/` (Go) — and routes `/api/*` to the backend and all other paths to the frontend.
+
+See [deployment.md](./deployment.md) for the step-by-step guide, environment variables, and troubleshooting.
+
 ## License
 
 Karyaflow is distributed under the MIT License. See [LICENSE](./LICENSE) for details.

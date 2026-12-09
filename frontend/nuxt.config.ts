@@ -18,7 +18,9 @@ export default defineNuxtConfig({
    },
    runtimeConfig: {
       public: {
-         apiBase: 'http://localhost:8080/api/v1',
+         // Local dev hits the Go API directly; on the single-domain Vercel
+         // Services deployment set NUXT_PUBLIC_API_BASE to "/api/v1" (same origin).
+         apiBase: process.env.NUXT_PUBLIC_API_BASE || 'http://localhost:8080/api/v1',
       },
    },
    typescript: {
